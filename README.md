@@ -328,6 +328,7 @@ Then open <http://localhost:8080/test/index.html>. The page renders each test da
 | `src/`        | Source: `table-builder.mjs` (HTML generation), `table-sort.mjs` (browser sorting), `table-reorder.mjs` (browser column reordering), `sort.mjs` (shared comparison), `table-dom.mjs` (shared DOM helpers) and `table-builder.css` |
 | `dist/`       | Built output (generated)                                |
 | `test/`       | Node tests, JSON test data, and the browser test page   |
+| `index.html`  | The test HTML page                                      |
 
 ## Licence
 
