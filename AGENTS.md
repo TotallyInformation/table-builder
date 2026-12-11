@@ -18,7 +18,7 @@ This file provides guidance to agents when working with code in this repository.
 ## Non-obvious rules
 
 - [`README.md`](README.md) documents the module's usage, API (data, columns, options), CSS and build/test commands. It MUST be kept up to date: whenever a feature, option, column property, CSS custom property, build output or script is added, changed or removed, update the README in the same change. Also keep the JSDoc on `buildTable` and the test data/tests in step.
-- Scripts in [`package.json`](package.json): `npm run build` (JS + CSS), `npm test` (build + node checks in `test/run.mjs` + jsdom checks of the sort buttons in `test/run-dom.mjs`), `npm run serve` (static server for `test/index.html`), `npm run test:data` (regenerates `test/data/large.json`). There is no lint script yet.
+- Scripts in [`package.json`](package.json): `npm run build` (JS + CSS), `npm test` (build + node checks in `test/run.mjs` + jsdom checks of the sort buttons in `test/run-dom.mjs`), `npm run serve` (static server for [`index.html`](index.html)), `npm run test:data` (regenerates `test/data/large.json`). There is no lint script yet.
 - All code goes in `src/`. Built output goes in `dist/`. Build both node.js and browser targets, each as ESM and CommonJS.
 - Because `package.json` is `"type": "commonjs"`, ES modules MUST use the `.mjs` extension and CommonJS MUST use `.cjs`. A plain `.js` file is treated as CommonJS.
 - Testing: use JSON test input files plus a simple HTML page for browser checks.
