@@ -1,0 +1,70 @@
+{
+    "title": "Number formatting and before/after text",
+    "description": "Numeric columns accept 'dp' (decimal places) and 'separator' (locale thousands separator, using the browser's locale). All column types accept 'before' and 'after' text, which is skipped for empty cells. 'Non-numeric' shows how non-numbers in numeric columns, and 'dp'/'separator' on a non-numeric column, are left alone. Sorting is turned off here (sort: nosort) to keep the output simple.",
+    "options": {
+        "caption": "Number formatting",
+        "rowHeaderColumn": "label"
+    },
+    "columns": {
+        "label": "Case",
+        "plain": {
+            "title": "No formatting",
+            "type": "number",
+            "sort": "nosort"
+        },
+        "dp2": {
+            "title": "dp 2",
+            "type": "number",
+            "dp": 2,
+            "sort": "nosort"
+        },
+        "sep": {
+            "title": "separator",
+            "type": "number",
+            "separator": true,
+            "sort": "nosort"
+        },
+        "both": {
+            "title": "dp 1 + separator",
+            "type": "decimal",
+            "dp": 1,
+            "separator": true,
+            "sort": "nosort"
+        },
+        "money": {
+            "title": "Currency",
+            "type": "currency",
+            "dp": 2,
+            "separator": true,
+            "before": "£",
+            "sort": "nosort"
+        },
+        "pct": {
+            "title": "Percent",
+            "type": "integer",
+            "dp": 0,
+            "after": "%",
+            "sort": "nosort"
+        },
+        "text": {
+            "title": "Text with before/after",
+            "before": "[",
+            "after": "]",
+            "sort": "nosort"
+        },
+        "anyDp": {
+            "title": "dp on non-numeric type (ignored)",
+            "dp": 3,
+            "separator": true,
+            "sort": "nosort"
+        }
+    },
+    "data": [
+        { "label": "Small", "plain": 1234.5678, "dp2": 1234.5678, "sep": 1234567.891, "both": 1234567.891, "money": 1234567.891, "pct": 42.6, "text": "one", "anyDp": 1234.5678 },
+        { "label": "Round to whole", "plain": 0.5, "dp2": 2, "sep": 1000, "both": 1000, "money": 1000, "pct": 100, "text": "two", "anyDp": 1000 },
+        { "label": "Negative", "plain": -9876.54321, "dp2": -9876.54321, "sep": -9876543.21, "both": -9876543.21, "money": -9876543.21, "pct": -5.4, "text": "three", "anyDp": -1 },
+        { "label": "Numeric strings", "plain": "1234.5", "dp2": "1234.5", "sep": "1234567", "both": "1234567.89", "money": "99.9", "pct": "75", "text": "four", "anyDp": "1234.5678" },
+        { "label": "Non-numeric", "plain": "n/a", "dp2": "n/a", "sep": true, "both": [1, 2], "money": "free", "pct": "high", "text": "five", "anyDp": "abc" },
+        { "label": "Empty cells", "plain": null, "dp2": null, "sep": "", "both": null, "money": null, "pct": null, "text": "", "anyDp": null }
+    ]
+}

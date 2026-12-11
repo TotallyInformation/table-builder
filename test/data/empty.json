@@ -1,0 +1,15 @@
+{
+    "title": "Empty data with column definitions",
+    "description": "No rows: headings are still shown from the column definitions with an empty body.",
+    "options": {
+        "caption": "No results"
+    },
+    "columns": {
+        "id": "ID",
+        "name": {
+            "title": "Name",
+            "description": "Full name"
+        }
+    },
+    "data": []
+}

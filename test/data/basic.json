@@ -1,0 +1,18 @@
+{
+    "title": "Basic: no column definitions",
+    "description": "Headings come from the keys of the first row.",
+    "options": {
+        "caption": "Planets of the solar system",
+        "id": "basic-table"
+    },
+    "data": [
+        { "name": "Mercury", "diameterKm": 4879, "moons": 0, "hasRings": false },
+        { "name": "Venus", "diameterKm": 12104, "moons": 0, "hasRings": false },
+        { "name": "Earth", "diameterKm": 12756, "moons": 1, "hasRings": false },
+        { "name": "Mars", "diameterKm": 6792, "moons": 2, "hasRings": false },
+        { "name": "Jupiter", "diameterKm": 142984, "moons": 95, "hasRings": true },
+        { "name": "Saturn", "diameterKm": 120536, "moons": 146, "hasRings": true },
+        { "name": "Uranus", "diameterKm": 51118, "moons": 28, "hasRings": true },
+        { "name": "Neptune", "diameterKm": 49528, "moons": 16, "hasRings": true }
+    ]
+}

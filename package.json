@@ -1,0 +1,53 @@
+{
+  "name": "table-builder",
+  "version": "1.0.0",
+  "description": "Builds HTML tables from data inputs",
+  "type": "commonjs",
+  "main": "./dist/node/table-builder.min.cjs",
+  "module": "./dist/node/table-builder.min.mjs",
+  "browser": "./dist/browser/table-builder.min.mjs",
+  "exports": {
+    ".": {
+      "browser": {
+        "import": "./dist/browser/table-builder.min.mjs",
+        "require": "./dist/browser/table-builder.min.cjs"
+      },
+      "node": {
+        "import": "./dist/node/table-builder.min.mjs",
+        "require": "./dist/node/table-builder.min.cjs"
+      },
+      "default": "./dist/browser/table-builder.min.mjs"
+    },
+    "./table-builder.css": "./dist/table-builder.css",
+    "./table-builder.min.css": "./dist/table-builder.min.css"
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "engines": {
+    "node": ">=22.19"
+  },
+  "scripts": {
+    "build:node:esm": "esbuild src/table-builder.mjs --bundle --platform=node --target=node22.19 --format=esm --minify --sourcemap --outfile=dist/node/table-builder.min.mjs",
+    "build:node:cjs": "esbuild src/table-builder.mjs --bundle --platform=node --target=node22.19 --format=cjs --minify --sourcemap --outfile=dist/node/table-builder.min.cjs",
+    "build:browser:esm": "esbuild src/table-builder.mjs --bundle --platform=browser --target=es2019 --format=esm --minify --sourcemap --outfile=dist/browser/table-builder.min.mjs",
+    "build:browser:cjs": "esbuild src/table-builder.mjs --bundle --platform=browser --target=es2019 --format=cjs --minify --sourcemap --outfile=dist/browser/table-builder.min.cjs",
+    "build:js": "npm run build:node:esm && npm run build:node:cjs && npm run build:browser:esm && npm run build:browser:cjs",
+    "build:css:min": "lightningcss --bundle --minify --sourcemap --targets \"since 2019-02\" src/table-builder.css -o dist/table-builder.min.css",
+    "build:css:copy": "node -e \"const fs=require('fs');fs.mkdirSync('dist',{recursive:true});fs.copyFileSync('src/table-builder.css','dist/table-builder.css')\"",
+    "build:css": "npm run build:css:min && npm run build:css:copy",
+    "build": "npm run build:js && npm run build:css",
+    "test:data": "node test/generate-data.mjs",
+    "test": "npm run build && node test/run.mjs && node test/run-dom.mjs",
+    "serve": "node test/serve.mjs"
+  },
+  "keywords": [],
+  "author": "Julian Knight (Totally Information)",
+  "license": "Apache-2.0",
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "jsdom": "^31.0.1",
+    "lightningcss-cli": "^1.33.0"
+  }
+}

@@ -1,0 +1,37 @@
+{
+    "title": "HTML in cells (html: true)",
+    "description": "With 'html': true a column's string values, 'default', 'before' and 'after' are rendered as HTML, not escaped. 'Not HTML' has the same kind of text but is shown literally. Numbers and objects in an html column are still escaped (row E shows JSON text, not markup). Sorting uses the displayed text, not the markup: 'Link' starts sorted ascending, so the order is the text of each cell (the JSON text first, then Example, Fish & chips, none) with the empty cell last. Only use html with trusted HTML.",
+    "options": {
+        "caption": "HTML cells",
+        "rowHeaderColumn": "name"
+    },
+    "columns": {
+        "name": "Row",
+        "link": {
+            "title": "Link",
+            "html": true,
+            "before": "<em>",
+            "after": "</em>",
+            "default": "<i>none</i>",
+            "sort": "asc"
+        },
+        "plain": {
+            "title": "Not HTML",
+            "description": "No html property, so markup is shown as text"
+        },
+        "price": {
+            "title": "Price",
+            "type": "currency",
+            "dp": 2,
+            "html": true,
+            "before": "<strong>£</strong>"
+        }
+    },
+    "data": [
+        { "name": "A", "link": "<a href=\"https://example.com\">Example</a>", "plain": "<b>bold</b>", "price": 5 },
+        { "name": "B", "plain": "<b>bold</b>" },
+        { "name": "C", "link": "Fish &amp; chips", "plain": "x", "price": "12.5" },
+        { "name": "D", "link": "", "plain": "", "price": null },
+        { "name": "E", "link": { "a": "<b>" }, "plain": 1, "price": "n/a" }
+    ]
+}

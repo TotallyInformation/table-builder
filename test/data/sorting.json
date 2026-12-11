@@ -1,0 +1,45 @@
+{
+    "title": "Sorting: buttons, default sort and nosort",
+    "description": "Every column has a sort button (cycles none, ascending, descending, none) except 'Notes', which is set to 'nosort'. 'Score' has sort 'desc' so the rows start sorted by it (numbers first, then text, then empty cells). 'Level' is set to 'asc' but is ignored as a default because Score comes first. 'Name' mixes case and numbers to show natural ordering (Item 2 before Item 10). 'none' restores the original input order.",
+    "options": {
+        "caption": "Sorting examples",
+        "id": "sorting-table",
+        "rowHeaderColumn": "name"
+    },
+    "columns": {
+        "name": {
+            "title": "Name",
+            "type": "string"
+        },
+        "score": {
+            "title": "Score",
+            "description": "Numbers sort numerically; 'n/a' and empty cells always sort last",
+            "type": "number",
+            "dp": 1,
+            "sort": "desc"
+        },
+        "joined": {
+            "title": "Joined",
+            "description": "ISO dates sort correctly as text",
+            "type": "date"
+        },
+        "level": {
+            "title": "Level",
+            "type": "integer",
+            "sort": "asc"
+        },
+        "notes": {
+            "title": "Notes",
+            "sort": "nosort"
+        }
+    },
+    "data": [
+        { "name": "Item 10", "score": 7.5, "joined": "2024-03-01", "level": 3, "notes": "x" },
+        { "name": "Item 2", "score": 92, "joined": "2023-11-20", "level": 1, "notes": "y" },
+        { "name": "item 1", "score": null, "joined": "2024-01-15", "level": 2, "notes": "z" },
+        { "name": "Item 3", "score": 92, "joined": "2022-05-09", "level": 10, "notes": "" },
+        { "name": "Item 20", "score": -4.25, "joined": "2025-02-02", "level": 2, "notes": "w" },
+        { "name": "Item 5", "score": "12.5", "joined": "2021-07-30", "level": "", "notes": "v" },
+        { "name": "Item 7", "score": "n/a", "joined": "2020-01-01", "level": 5, "notes": "u" }
+    ]
+}

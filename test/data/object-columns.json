@@ -1,0 +1,51 @@
+{
+    "title": "Object column definitions with types, descriptions and order override",
+    "description": "Hover over a heading to see its description (title attribute). 'price' and 'qty' are numeric so right-aligned. 'sku' has order -1 so it is moved to the front even though it is defined last. 'future' demonstrates that unknown properties are tolerated.",
+    "options": {
+        "caption": "Stock list",
+        "id": "stock-table",
+        "rowHeaderColumn": "product"
+    },
+    "columns": {
+        "product": {
+            "title": "Product",
+            "description": "Product display name",
+            "type": "string"
+        },
+        "price": {
+            "title": "Unit price",
+            "description": "Price per unit including VAT",
+            "type": "currency",
+            "dp": 2,
+            "separator": true,
+            "before": "£"
+        },
+        "qty": {
+            "title": "In stock",
+            "description": "Number of units currently in stock",
+            "type": "number",
+            "dp": 0,
+            "separator": true,
+            "sort": "desc"
+        },
+        "active": {
+            "title": "Active",
+            "type": "boolean",
+            "sort": "nosort"
+        },
+        "sku": {
+            "title": "SKU",
+            "description": "Stock keeping unit. Moved to the front by the order property",
+            "order": -1,
+            "before": "#",
+            "future": "ignored for now"
+        }
+    },
+    "data": [
+        { "sku": "A-100", "product": "Widget", "price": 2.5, "qty": 1200, "active": true },
+        { "sku": "A-101", "product": "Gadget", "price": 12.99, "qty": 85, "active": true },
+        { "sku": "B-200", "product": "Thingamajig", "price": 105, "qty": 4, "active": false },
+        { "sku": "B-201", "product": "Whatsit", "price": 0.75, "qty": 15000, "active": true },
+        { "sku": "C-300", "product": "Doohickey", "price": 33.333, "qty": 0, "active": false }
+    ]
+}

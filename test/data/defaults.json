@@ -1,0 +1,40 @@
+{
+    "title": "Default values for missing data",
+    "description": "A column's 'default' is used when a row has no value (property missing or null). Empty strings, 0 and false are real values and are kept. Defaults are formatted like data (dp, separator, before) and sorted like data: 'In stock' starts sorted descending so the default of 5 sorts between 1,200 and 0. Row C has null for status and quantity so gets those defaults, but has an empty-string owner, which is kept. Row D has an empty status, 0 quantity and 0 price, all kept.",
+    "options": {
+        "caption": "Order status",
+        "rowHeaderColumn": "name"
+    },
+    "columns": {
+        "name": "Order",
+        "status": {
+            "title": "Status",
+            "default": "Pending"
+        },
+        "qty": {
+            "title": "In stock",
+            "type": "number",
+            "dp": 0,
+            "separator": true,
+            "default": 5,
+            "sort": "desc"
+        },
+        "price": {
+            "title": "Price",
+            "type": "currency",
+            "dp": 2,
+            "before": "£",
+            "default": 9.5
+        },
+        "owner": {
+            "title": "Owner",
+            "default": "Unassigned"
+        }
+    },
+    "data": [
+        { "name": "A", "status": "Done", "qty": 1200, "price": 20, "owner": "Zed" },
+        { "name": "B" },
+        { "name": "C", "status": null, "qty": null, "owner": "" },
+        { "name": "D", "status": "", "qty": 0, "price": 0, "owner": "Amy" }
+    ]
+}

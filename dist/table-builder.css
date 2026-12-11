@@ -1,0 +1,293 @@
+/*
+ * Table Builder - stand-alone table styles.
+ *
+ * Theming: the colours follow the browser/OS light/dark preference
+ * (prefers-color-scheme). To force a theme, set data-theme="light" or
+ * data-theme="dark" on .tb-wrapper or on any ancestor (e.g. <html>).
+ *
+ * Customise by overriding the --tb-* custom properties with a selector that is
+ * more specific than the ones below, e.g. `#my-table-parent .tb-wrapper { ... }`.
+ */
+
+/* Light theme (default) - also used when light is forced on a dark-preference system */
+.tb-wrapper,
+[data-theme='light'] .tb-wrapper,
+.tb-wrapper[data-theme='light'] {
+    color-scheme: light;
+    --tb-fg: #1a1a1a;
+    --tb-bg: #fff;
+    --tb-head-fg: #fff;
+    --tb-head-bg: #1f3a5f;
+    --tb-stripe-bg: #f1f4f8;
+    --tb-hover-bg: #e3ebf5;
+    --tb-border: #8a94a0;
+    --tb-focus: #0b5fff;
+}
+
+/* Dark theme following the browser/OS preference */
+@media (prefers-color-scheme: dark) {
+    .tb-wrapper {
+        color-scheme: dark;
+        --tb-fg: #e6e8eb;
+        --tb-bg: #14181d;
+        --tb-head-fg: #fff;
+        --tb-head-bg: #2d4a73;
+        --tb-stripe-bg: #1c222a;
+        --tb-hover-bg: #28323f;
+        --tb-border: #5b6672;
+        --tb-focus: #7fb0ff;
+    }
+}
+
+/* Dark theme forced via data-theme (beats the light default and the media query) */
+[data-theme='dark'] .tb-wrapper,
+.tb-wrapper[data-theme='dark'] {
+    color-scheme: dark;
+    --tb-fg: #e6e8eb;
+    --tb-bg: #14181d;
+    --tb-head-fg: #fff;
+    --tb-head-bg: #2d4a73;
+    --tb-stripe-bg: #1c222a;
+    --tb-hover-bg: #28323f;
+    --tb-border: #5b6672;
+    --tb-focus: #7fb0ff;
+}
+
+.tb-wrapper {
+    --tb-font: inherit;
+    --tb-padding: 0.5rem 0.75rem;
+    --tb-col-min-width: 0;
+    --tb-max-height: 80vh;
+
+    /* Fill (up to) the parent's width; scroll within when content is wider/taller */
+    position: relative;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    max-height: var(--tb-max-height);
+    overflow-x: auto;
+    overflow-y: auto;
+    border: 1px solid var(--tb-border);
+    color: var(--tb-fg);
+    background: var(--tb-bg);
+
+    /* Keyboard users must be able to focus and scroll the region (WCAG 2.1.1) */
+    &:focus-visible {
+        outline: 3px solid var(--tb-focus);
+        outline-offset: 2px;
+    }
+}
+
+.tb-table {
+    /*
+     * Shrink to fit: each column is no wider than its widest cell (heading,
+     * body or footing), and the table is no wider than the wrapper. Content
+     * that cannot be made narrower scrolls inside the wrapper.
+     */
+    width: auto;
+    max-width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-family: var(--tb-font);
+    text-align: left;
+
+    caption {
+        padding: var(--tb-padding);
+        font-weight: 700;
+        text-align: left;
+    }
+
+    th,
+    td {
+        min-width: var(--tb-col-min-width);
+        padding: var(--tb-padding);
+        border-bottom: 1px solid var(--tb-border);
+        vertical-align: top;
+    }
+
+    /*
+     * Sticky header: applied to the cells because sticky <thead>/<tr> is
+     * not supported consistently across browsers.
+     */
+    thead th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        color: var(--tb-head-fg);
+        background: var(--tb-head-bg);
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    thead th[title] {
+        cursor: help;
+    }
+
+    tbody th {
+        font-weight: 700;
+        text-align: left;
+        background: inherit;
+    }
+
+    tbody tr:nth-child(even) {
+        background: var(--tb-stripe-bg);
+    }
+
+    tbody tr:hover {
+        background: var(--tb-hover-bg);
+    }
+
+    /* Sort button: looks like the heading text, with an up/down arrow icon */
+    .tb-sort {
+        display: inline-flex;
+        gap: 0.5em;
+        align-items: center;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        text-align: inherit;
+        cursor: pointer;
+
+        &:focus-visible {
+            outline: 2px solid var(--tb-head-fg);
+            outline-offset: 3px;
+        }
+    }
+
+    /*
+     * Sort icon: an up and a down triangle drawn with borders (so it follows the text colour).
+     * Not sorted: both dimmed. Ascending: up triangle bright. Descending: down triangle bright.
+     * The state is also exposed to assistive technology through aria-sort on the <th>.
+     */
+    .tb-sort-icon {
+        display: inline-flex;
+        flex-direction: column;
+        gap: 0.2em;
+
+        &::before,
+        &::after {
+            content: '';
+            width: 0;
+            height: 0;
+            border-right: 0.32em solid transparent;
+            border-left: 0.32em solid transparent;
+            opacity: 0.45;
+        }
+
+        &::before {
+            border-bottom: 0.4em solid currentcolor;
+        }
+
+        &::after {
+            border-top: 0.4em solid currentcolor;
+        }
+    }
+
+    /* Reorderable columns: heading with a grip button, and the drop position marker */
+    .tb-head {
+        display: flex;
+        gap: 0.5em;
+        align-items: center;
+    }
+
+    .tb-move {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        margin: 0;
+        padding: 0.25em 0.2em;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        cursor: grab;
+        opacity: 0.7;
+
+        &:hover,
+        &:focus-visible {
+            opacity: 1;
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--tb-head-fg);
+            outline-offset: 1px;
+        }
+
+        /* Grip icon: two columns of three dots, in the text colour */
+        &::before {
+            content: '';
+            width: 0.7em;
+            height: 1.05em;
+            background: radial-gradient(circle, currentcolor 0.1em, transparent 0.12em) 0 0 / 0.35em 0.35em;
+        }
+    }
+
+    th[draggable='true'] {
+        cursor: grab;
+    }
+
+    /* A bar on the side of the heading where the dragged column would be placed */
+    .tb-drop-before::after,
+    .tb-drop-after::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 0.3rem;
+        background: var(--tb-head-fg);
+    }
+
+    .tb-drop-before::after {
+        inset-inline-start: 0;
+    }
+
+    .tb-drop-after::after {
+        inset-inline-end: 0;
+    }
+
+    th[aria-sort='ascending'] .tb-sort-icon::before,
+    th[aria-sort='descending'] .tb-sort-icon::after {
+        opacity: 1;
+    }
+
+    /* Column types */
+    .tb-type-number,
+    .tb-type-integer,
+    .tb-type-decimal,
+    .tb-type-currency {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .tb-type-boolean {
+        text-align: center;
+    }
+}
+
+/* Live region for announcing sort changes: visually hidden but available to screen readers */
+.tb-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    clip-path: inset(50%);
+}
+
+@media (forced-colors: active) {
+    .tb-table thead th {
+        border-bottom: 2px solid CanvasText;
+    }
+
+    .tb-table .tb-drop-before::after,
+    .tb-table .tb-drop-after::after {
+        background: Highlight;
+    }
+}

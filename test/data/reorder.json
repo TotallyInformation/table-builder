@@ -1,0 +1,33 @@
+{
+    "title": "Column reordering (reorderColumns: true)",
+    "description": "Drag a column heading onto another heading (the bar shows where it will be placed), or tab to a heading's grip button and press the left/right arrow keys. Changes are announced to screen readers. Sorting still works after a move. 'Notes' is set to 'nosort' to show a reorderable heading without a sort button. Dragging relies on a mouse or pen, the arrow keys work everywhere.",
+    "options": {
+        "caption": "Reorderable columns",
+        "id": "reorder-table",
+        "rowHeaderColumn": "name",
+        "reorderColumns": true
+    },
+    "columns": {
+        "name": "Name",
+        "team": {
+            "title": "Team",
+            "description": "Team the person works in"
+        },
+        "age": {
+            "title": "Age",
+            "type": "number",
+            "sort": "desc"
+        },
+        "city": "City",
+        "notes": {
+            "title": "Notes <& more>",
+            "sort": "nosort"
+        }
+    },
+    "data": [
+        { "name": "Ada", "team": "Engines", "age": 36, "city": "London", "notes": "n1" },
+        { "name": "Grace", "team": "Compilers", "age": 85, "city": "New York", "notes": "n2" },
+        { "name": "Alan", "team": "Codebreaking", "age": 41, "city": "Bletchley", "notes": "n3" },
+        { "name": "Katherine", "team": "Orbits", "age": 101, "city": "Hampton", "notes": "n4" }
+    ]
+}

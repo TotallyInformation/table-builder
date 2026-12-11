@@ -1,0 +1,331 @@
+# table-builder
+
+Builds accessible HTML tables from an array of objects. The core module only generates an HTML string, so it works unchanged in node.js and in the browser (no DOM or node-only APIs are used).
+
+- Each item in the input array becomes a `<tbody>` row, each property becomes a column.
+- Column headings go in a `<thead>`. By default they come from the properties of the first row, or you can define them (see [Columns](#columns)).
+- The generated HTML is designed to meet WCAG 2.2 AA (header scopes, caption, keyboard-focusable scroll region, escaped content). Cell content is escaped unless you opt a column in to HTML with `html` (see [HTML in cells](#html-in-cells)).
+- Every column has a sort button (an up/down icon showing ascending, descending or not sorted) unless you turn it off, and a column can be set to start sorted. See [Sorting](#sorting).
+- Optionally, columns can be reordered by drag and drop or with the keyboard. See [Reordering columns](#reordering-columns).
+- A stand-alone stylesheet is included: sticky header, table width up to 100% of its parent, automatic horizontal overflow, and light/dark themes that follow the browser preference.
+
+## Install and build
+
+The package is built with [esbuild](https://esbuild.github.io/) (JavaScript) and [LightningCSS](https://lightningcss.dev/) (CSS).
+
+```shell
+npm install
+npm run build
+```
+
+The output in `dist/` is:
+
+| File                                 | Target                                |
+| ------------------------------------ | ------------------------------------- |
+| `dist/node/table-builder.min.mjs`    | node.js 22.19+, ES module, minified   |
+| `dist/node/table-builder.min.cjs`    | node.js 22.19+, CommonJS, minified    |
+| `dist/browser/table-builder.min.mjs` | Browser (ES2019), ES module, minified |
+| `dist/browser/table-builder.min.cjs` | Browser (ES2019), CommonJS, minified  |
+| `dist/table-builder.css`             | Table styles, unmodified copy of `src/table-builder.css` |
+| `dist/table-builder.min.css`         | Table styles, minified (browsers from early 2019) |
+
+Each JavaScript file has a matching source map (`*.min.mjs.map`, `*.min.cjs.map`) and the minified stylesheet has `dist/table-builder.min.css.map`.
+
+The `exports` map in [`package.json`](package.json) selects the right file for `import`/`require` in node.js and in bundlers that honour the `browser` condition.
+
+## Usage
+
+### node.js (ES module)
+
+```js
+import { buildTable } from 'table-builder'
+
+const html = buildTable([
+    { name: 'Ada Lovelace', born: 1815 },
+    { name: 'Grace Hopper', born: 1906 },
+])
+```
+
+### node.js (CommonJS)
+
+```js
+const { buildTable } = require('table-builder')
+```
+
+### Browser
+
+Load the stylesheet and the module, place the returned HTML in the page and call `enableSorting` once so the sort buttons work:
+
+```html
+<link rel="stylesheet" href="dist/table-builder.css">
+
+<div id="people"></div>
+
+<script type="module">
+    import { buildTable, enableSorting, enableReordering } from './dist/browser/table-builder.min.mjs'
+
+    const people = document.getElementById('people')
+
+    people.innerHTML = buildTable(
+        [
+            { name: 'Ada Lovelace', born: 1815 },
+            { name: 'Grace Hopper', born: 1906 },
+        ],
+        undefined,
+        { caption: 'Computing pioneers' },
+    )
+
+    enableSorting(people)
+    enableReordering(people) // only needed with the reorderColumns option
+</script>
+```
+
+The table fills up to 100% of its parent element, so size the parent to size the table.
+
+## API
+
+```js
+buildTable(data, columns?, options?) // => string
+```
+
+### `data`
+
+An array of objects. Each item is a row. Items that are not objects produce an empty row. Anything that is not an array is treated as no rows.
+
+If `columns` is not given, the columns (and their headings) are the property names of the first row.
+
+### Columns
+
+An optional object where each property is a column. The property name is matched against the property names in each data row. Columns are shown in the order defined, and only columns that are defined are shown. A column that is missing from a row produces an empty cell.
+
+Each value is either a string, which is used as the column heading, or an object:
+
+| Property      | Applies to          | Description                                                                                                  |
+| ------------- | ------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `title`       | All                 | Column heading. Defaults to the property name.                                                               |
+| `description` | All                 | Added to the heading's `title` attribute (shown as a tooltip).                                               |
+| `type`        | All                 | Expected data type. Defaults to `"any"`. Adds a `tb-type-<type>` class to the column's cells.                |
+| `order`       | All                 | Number that overrides the column position. Columns without `order` use their position in the definition.     |
+| `sort`        | All                 | `"nosort"`: no sort button. `"asc"` or `"desc"`: sort button, and the rows start sorted by this column. Anything else (default): sort button, rows start in input order. See [Sorting](#sorting). |
+| `default`     | All                 | Value used when a row has no value for the column (the property is missing, `undefined` or `null`). See [Default values](#default-values). |
+| `html`         | All                 | If `true`, string values, `default`, `before` and `after` are rendered as HTML instead of text. **Only use with trusted HTML.** See [HTML in cells](#html-in-cells). |
+| `before`      | All                 | Text added before each cell's content. Not added to empty cells.                                             |
+| `after`       | All                 | Text added after each cell's content. Not added to empty cells.                                              |
+| `dp`          | Numeric types       | Number of decimal places (integer, 0 to 20). Values are rounded and padded.                                  |
+| `separator`   | Numeric types       | If `true`, add the locale-specific thousands separator.                                                      |
+
+Numeric types are `number`, `integer`, `decimal` and `currency`. Their cells are right-aligned by the stylesheet. Numeric strings such as `"1234.5"` are formatted as numbers, other non-numeric values are shown unchanged. `dp` and `separator` are ignored for other types. Unknown properties are kept but ignored, so new column properties can be added later.
+
+#### HTML in cells
+
+By default everything is escaped, so `<b>x</b>` in the data shows as the literal text `<b>x</b>`. Set `html: true` on a column to insert its content as HTML instead:
+
+```js
+const columns = {
+    name: 'Name',
+    link: {
+        title: 'Link',
+        html: true,
+        before: '<em>',
+        after: '</em>',
+        default: '<i>none</i>',
+    },
+}
+
+buildTable([{ name: 'A', link: '<a href="https://example.com">Example</a>' }, { name: 'B' }], columns)
+// Row A: <em><a href="https://example.com">Example</a></em>   Row B: <em><i>none</i></em>
+```
+
+- **What is HTML**: string values from the data, `default`, `before` and `after`. Only the boolean `true` turns it on, other values (including the string `"true"`) leave the column escaped.
+- **What is still escaped**: numbers, dates and objects/arrays (shown as JSON) in an `html` column, numeric strings that are formatted by `dp`/`separator`, and everything outside the column's cells (headings, `description`, caption, `id`, `className`).
+- **Empty cells** still get no `before`/`after`.
+- **Sorting** uses the text a cell displays, not its markup: tags and comments are removed and common character references (`&amp;`, `&#39;`, `&nbsp;`) are decoded, so `<b>b</b>` sorts as `b`. In the browser the real text of the cell is used.
+- **Security**: the HTML is inserted exactly as given, with no sanitising, and is able to run script (`<img onerror=…>`, `<script>`, …). Only use `html` for HTML you control or have already sanitised. Never use it for user-supplied data.
+- Markup you insert must be valid inside a table cell (for example, close the tags you open), otherwise it can break the table structure.
+
+#### Default values
+
+If a row has no value for a column that has a `default`, the default is used instead. "No value" means the property is missing, `undefined` or `null` (a row that is not an object has no values at all). A real value of `""`, `0` or `false` is kept. A `default` of `null` or `undefined` is ignored.
+
+The default is treated exactly as if it were in the data: it is formatted (`dp`, `separator`, `before`, `after`) and used for sorting, including the default sort. The column must be defined as an object to have a `default`; the shorthand string definition cannot have one.
+
+```js
+const columns = {
+    name: 'Order',
+    status: { title: 'Status', default: 'Pending' },
+    qty: { title: 'In stock', type: 'number', separator: true, default: 5 },
+}
+
+buildTable([{ name: 'A', status: 'Done', qty: 1200 }, { name: 'B' }], columns)
+// Row B shows "Pending" and "5"
+```
+
+```js
+const columns = {
+    sku: { title: 'SKU', before: '#', order: -1 }, // moved to the front
+    product: 'Product', // string: heading only
+    price: {
+        title: 'Unit price',
+        description: 'Price per unit including VAT',
+        type: 'currency',
+        dp: 2,
+        separator: true,
+        before: '£',
+    },
+    qty: { title: 'In stock', type: 'number', separator: true },
+    weight: { title: 'Weight', type: 'decimal', dp: 1, after: ' kg' },
+}
+
+const html = buildTable(rows, columns, { caption: 'Stock list', rowHeaderColumn: 'product' })
+```
+
+Given a row `{ sku: 'A-100', product: 'Widget', price: 2.5, qty: 15000, weight: 0.25 }` (and the `en-GB` locale) this produces the cells `#A-100`, `Widget`, `£2.50`, `15,000` and `0.3 kg`.
+
+### Sorting
+
+Unless a column's `sort` property is `"nosort"`, its heading contains a button that cycles the column through **ascending**, **descending** and **none**. The state is shown by an icon made of an up and a down triangle (both dim: not sorted, up triangle bright: ascending, down triangle bright: descending), and is exposed to assistive technology with `aria-sort` on the heading. Changes are also announced in a visually hidden status region. Only one column is sorted at a time.
+
+- **Default order**: set `sort` to `"asc"` or `"desc"` on a column and the generated rows start sorted by it (this works in node.js too, no browser needed). If several columns are set, the first one in column order is used. With no `sort` value, rows start in input order.
+- **None** restores the original input order, even when a column started sorted.
+- **How values compare**: real numbers, and values in numeric columns that can be read as numbers, sort numerically using their real value (not the rounded text). Everything else sorts by its displayed text, ignoring case, with numbers inside text compared as numbers (`Item 2` before `Item 10`). Numbers always sort before text, and empty cells always sort last, in both directions. Rows that compare equal keep their input order.
+- **Making the buttons work**: `buildTable` only generates HTML, so in the browser call `enableSorting(root?, options?)` once. It adds a single delegated click listener to `root` (an element or the document, default `document`), so it also works for tables added to `root` later. It returns a function that removes the listener. `options.locale` sets the locale used to compare text (default: the browser's locale). `enableSorting` needs a DOM, it throws a `TypeError` if there isn't one, but importing the module in node.js is safe.
+
+```js
+const stop = enableSorting(document.getElementById('people'), { locale: 'en-GB' })
+// later: stop()
+```
+
+### Reordering columns
+
+Set the `reorderColumns` option to `true` (the default is `false`) to let users rearrange the columns of the table:
+
+```js
+const html = buildTable(rows, columns, { reorderColumns: true })
+// in the browser, once:
+enableReordering(document.getElementById('people'))
+```
+
+- **Drag and drop**: every column heading becomes draggable. Drop it on the half of another heading where it should go: the left half (the half at the start of the row) puts it before that column, the other half puts it after. A bar on the heading shows the position while dragging.
+- **Keyboard**: each heading gets a grip button (the dotted icon). With the button focused, the left and right arrow keys move the column one place (the keys are swapped for right-to-left text) and focus stays on the button. Modified keys such as Alt+Left are ignored so they don't clash with browser shortcuts. This is the alternative to dragging that WCAG 2.2 requires, and it is the only way to reorder on touch devices, where browsers don't support HTML drag and drop.
+- **Announcements**: each move is announced in the status region (for example "Moved Team to position 3 of 5"), as is trying to move past either end.
+- **What moves**: the heading and the column's cell in every row. The order is only changed in the page: it is not remembered, and the `data`, `columns` and `order` are not changed. Sorting keeps working on the moved columns and the sorted column keeps its `aria-sort`.
+- **Setup**: like sorting, `buildTable` only generates the markup, so call `enableReordering(root?)` once in the browser. It uses delegated listeners on `root` (an element or the document, default `document`), works for tables added later and returns a function that removes the listeners. It throws a `TypeError` if there is no DOM, but importing the module in node.js is safe. Only tables built with `reorderColumns` react.
+
+### Options
+
+| Option            | Description                                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `caption`         | Table `<caption>`. Also used as the accessible name of the scrollable region. Defaults to "Data table" for the region. |
+| `id`              | `id` attribute for the `<table>`.                                                                                   |
+| `className`       | Extra class name(s) for the `<table>`.                                                                              |
+| `rowHeaderColumn` | Key of a column whose cells are rendered as row headers (`<th scope="row">`).                                       |
+| `locale`          | Locale (string or array) for number formatting and for the default sort of text. Defaults to the runtime's locale, i.e. the browser's locale. |
+| `reorderColumns`  | Boolean, default `false`. If `true`, column headings can be reordered by drag and drop or the arrow keys. See [Reordering columns](#reordering-columns). |
+
+### Output
+
+The result is a single string:
+
+```html
+<div class="tb-wrapper" role="region" aria-label="Stock list" tabindex="0">
+    <table id="…" class="tb-table …">
+        <caption>…</caption>
+        <thead><tr>
+            <th scope="col" aria-sort="ascending…">
+                <button type="button" class="tb-sort">
+                    <span class="tb-sort-label">Heading</span>
+                    <span class="tb-sort-icon" aria-hidden="true"></span>
+                </button>
+            </th>…
+        </tr></thead>
+        <tbody><tr data-tb-index="0"><td data-tb-sort="12.5">…</td>…</tr>…</tbody>
+    </table>
+    <div class="tb-status" role="status"></div>
+</div>
+```
+
+(Whitespace added here for readability, the real output has none.) The wrapper is the horizontal/vertical scroll container. It is focusable so keyboard users can scroll it, and labelled so that screen readers can announce it.
+
+The sorting markup is only present if at least one column is sortable: the sort button (inside the heading), `aria-sort` on the column the rows start sorted by, `data-tb-index` (the row's original position) on each row, `data-tb-sort` (the numeric value to sort by) on cells with numeric values, and the `tb-status` live region. A column set to `"nosort"` has a plain text heading and no `data-tb-sort` values.
+
+With `reorderColumns`, each heading also gets `draggable="true"` and its content is wrapped as `<div class="tb-head"><button type="button" class="tb-move" aria-label="Move column …" aria-keyshortcuts="ArrowLeft ArrowRight"></button>` followed by the sort button (or, for a `"nosort"` column, `<span class="tb-label">`) and `</div>`. The `tb-status` region is added even if no column is sortable.
+
+All text from the data, column definitions and options is HTML-escaped, except for string values, `default`, `before` and `after` of columns that have `html: true`. Objects and arrays in cells are shown as JSON, dates as ISO strings, and `null`/`undefined` as empty cells.
+
+## Styling
+
+Include `dist/table-builder.min.css` (or the unminified `dist/table-builder.css`). It provides:
+
+- A sticky header row (the `<th>` cells in `<thead>`).
+- Table width up to 100% of the parent, with automatic scrolling when the content is larger than the parent. Each column is no wider than its widest cell (heading, body or footing) and no wider than the table's available width, so a table with little content shrinks rather than stretching. Vertical scrolling starts at `--tb-max-height` (default `80vh`) so the sticky header is useful.
+- Zebra stripes, row hover and a visible keyboard focus ring.
+- Styling for the sort buttons: they look like the heading text, with the up/down icon drawn in CSS in the text colour.
+- Styling for reorderable columns: the grip icon (also drawn in CSS) and the bar that shows where a dragged column will be dropped.
+- Light and dark themes that follow the browser's `prefers-color-scheme` setting.
+
+### Forcing a theme
+
+Set `data-theme="light"` or `data-theme="dark"` on the wrapper or on any ancestor (for example `<html>`):
+
+```js
+document.documentElement.dataset.theme = 'dark'
+```
+
+### Customising
+
+The look is controlled by CSS custom properties set on `.tb-wrapper`. Override them with a more specific selector than `.tb-wrapper`:
+
+```css
+#people .tb-wrapper {
+    --tb-max-height: 30rem;
+    --tb-head-bg: #5a1f3a;
+    --tb-padding: 0.25rem 0.5rem;
+}
+```
+
+| Property              | Purpose                                   |
+| --------------------- | ----------------------------------------- |
+| `--tb-fg`, `--tb-bg`  | Text and background colours               |
+| `--tb-head-fg`, `--tb-head-bg` | Header text and background       |
+| `--tb-stripe-bg`      | Background of alternate rows              |
+| `--tb-hover-bg`       | Background of the hovered row             |
+| `--tb-border`         | Border colour                             |
+| `--tb-focus`          | Keyboard focus outline colour             |
+| `--tb-font`           | Table font family (default: inherited)    |
+| `--tb-padding`        | Cell padding                              |
+| `--tb-col-min-width`  | Minimum column width (default: `0`)       |
+| `--tb-max-height`     | Maximum height before vertical scrolling  |
+
+## Testing
+
+```shell
+npm test
+```
+
+This rebuilds and then runs:
+
+- [`test/run.mjs`](test/run.mjs), which builds every JSON file in [`test/data`](test/data) using both the ES module and CommonJS bundles and checks the output.
+- [`test/run-dom.mjs`](test/run-dom.mjs), which uses [jsdom](https://github.com/jsdom/jsdom) (a dev dependency) to press the sort buttons, use the arrow keys, simulate drag and drop, and check the row and column order, `aria-sort` and announcements.
+
+To check the result visually in a browser:
+
+```shell
+npm run build
+npm run serve
+```
+
+Then open <http://localhost:8080/test/index.html>. The page renders each test data set, shows the generated HTML and the input data for it, and has controls for the parent width and a light/dark switch.
+
+`npm run test:data` regenerates the large data set, [`test/data/large.json`](test/data/large.json).
+
+## Project layout
+
+| Path          | Contents                                                |
+| ------------- | ------------------------------------------------------- |
+| `src/`        | Source: `table-builder.mjs` (HTML generation), `table-sort.mjs` (browser sorting), `table-reorder.mjs` (browser column reordering), `sort.mjs` (shared comparison), `table-dom.mjs` (shared DOM helpers) and `table-builder.css` |
+| `dist/`       | Built output (generated)                                |
+| `test/`       | Node tests, JSON test data, and the browser test page   |
+
+## Licence
+
+Apache-2.0. See [`LICENSE`](LICENSE).

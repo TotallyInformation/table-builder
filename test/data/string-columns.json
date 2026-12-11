@@ -1,0 +1,21 @@
+{
+    "title": "String column definitions",
+    "description": "Columns defined as key: heading. Only listed columns are shown, in the order defined. 'notes' is in the data but not in the definition so is omitted; 'rating' is defined but missing from the data so is empty.",
+    "options": {
+        "caption": "Employees",
+        "className": "my-extra-class",
+        "rowHeaderColumn": "name"
+    },
+    "columns": {
+        "name": "Employee name",
+        "dept": "Department",
+        "start": "Start date",
+        "rating": "Rating"
+    },
+    "data": [
+        { "dept": "Engineering", "name": "Ada Lovelace", "start": "2021-03-01", "notes": "hidden column" },
+        { "dept": "Operations", "name": "Grace Hopper", "start": "2019-07-15", "notes": "hidden column" },
+        { "dept": "Engineering", "name": "Alan Turing", "start": "2020-11-30", "notes": "hidden column" },
+        { "dept": "Finance", "name": "Katherine Johnson", "start": "2018-01-08", "notes": "hidden column" }
+    ]
+}

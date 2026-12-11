@@ -1,0 +1,29 @@
+{
+    "title": "Escaping and odd values",
+    "description": "HTML must be escaped everywhere; null, undefined-like, nested objects, arrays and non-object rows must not break the table.",
+    "options": {
+        "caption": "Edge <cases> & \"quotes\"",
+        "id": "escape\"id",
+        "className": "x\" onclick=\"alert(1)"
+    },
+    "columns": {
+        "text": {
+            "title": "<b>Text</b> & more",
+            "description": "A \"quoted\" description with <tags> & 'apostrophes'"
+        },
+        "nothing": "Null value",
+        "obj": "Object",
+        "list": "Array",
+        "num": {
+            "title": "Number",
+            "type": "Number!"
+        }
+    },
+    "data": [
+        { "text": "<script>alert('xss')</script>", "nothing": null, "obj": { "a": 1 }, "list": [1, 2, 3], "num": 0 },
+        { "text": "Ampersand & \"quotes\" & 'apostrophes'", "nothing": null, "obj": {}, "list": [], "num": -1.5 },
+        null,
+        "not an object",
+        { "text": "Last row", "num": 42 }
+    ]
+}

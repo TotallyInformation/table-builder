@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Table Builder - test page</title>
+    <link rel="stylesheet" href="../dist/table-builder.css">
+    <style>
+        /* Page theme: follows the browser preference unless data-theme is set on <html> */
+        :root {
+            color-scheme: light;
+            --page-fg: #1a1a1a;
+            --page-bg: #fff;
+            --page-border: #6b7480;
+            --page-code-bg: #f4f4f4;
+            --page-error: #a30000;
+            --page-link: #0b4fd6;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme='light']) {
+                color-scheme: dark;
+                --page-fg: #e6e8eb;
+                --page-bg: #0d1014;
+                --page-border: #8a94a0;
+                --page-code-bg: #1c222a;
+                --page-error: #ff8a8a;
+                --page-link: #8ab4ff;
+            }
+        }
+        :root[data-theme='dark'] {
+            color-scheme: dark;
+            --page-fg: #e6e8eb;
+            --page-bg: #0d1014;
+            --page-border: #8a94a0;
+            --page-code-bg: #1c222a;
+            --page-error: #ff8a8a;
+            --page-link: #8ab4ff;
+        }
+        body {
+            font-family: system-ui, sans-serif;
+            line-height: 1.4;
+            margin: 1rem auto;
+            max-width: 70rem;
+            padding: 0 1rem;
+            color: var(--page-fg);
+            background: var(--page-bg);
+        }
+        a { color: var(--page-link); }
+        h1, h2 { line-height: 1.2; }
+        section { margin-block: 2.5rem; }
+        .controls { margin-block: 1rem; display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center; }
+        .parent { margin-block: 1rem; border: 1px dashed var(--page-border); padding: 0.5rem; }
+        details { margin-block: 0.5rem; }
+        pre { overflow: auto; max-height: 20rem; background: var(--page-code-bg); padding: 0.5rem; }
+        .error { color: var(--page-error); font-weight: 700; }
+        /* Smaller table for the 'large' example so scrolling is easy to see */
+        #large .tb-wrapper { --tb-max-height: 24rem; }
+    </style>
+</head>
+<body>
+    <h1>Table Builder test page</h1>
+    <p>
+        Run <code>npm run build</code> then <code>npm run serve</code> and open
+        <a href="http://localhost:8080/test/index.html">http://localhost:8080/test/index.html</a>.
+        Each section is built from a JSON file in <code>test/data</code>.
+    </p>
+
+    <div class="controls">
+        <div>
+            <label for="width">Parent width: <output id="width-out">100</output>%</label>
+            <input id="width" type="range" min="20" max="100" value="100">
+        </div>
+        <button id="theme-toggle" type="button" aria-pressed="false">Dark mode</button>
+    </div>
+
+    <main id="results">
+        <p>Loading&hellip;</p>
+    </main>
+
+    <script type="module">
+        import { buildTable, enableSorting, enableReordering } from '../dist/browser/table-builder.min.mjs'
+
+        const results = document.getElementById('results')
+
+        // One delegated listener makes the sort buttons of every table in #results work
+        enableSorting(results)
+
+        // Likewise for column drag/drop (only tables built with reorderColumns have draggable headings)
+        enableReordering(results)
+        const widthInput = document.getElementById('width')
+        const widthOut = document.getElementById('width-out')
+
+        // Theme: follows the browser preference until the button is used,
+        // after which data-theme on <html> forces light or dark.
+        const themeButton = document.getElementById('theme-toggle')
+        const darkQuery = window.matchMedia('(prefers-color-scheme: dark)')
+
+        /**
+         * Is the page currently displayed in dark mode?
+         * @return {boolean} True if dark
+         */
+        function isDark() {
+            const forced = document.documentElement.dataset.theme
+            return forced ? forced === 'dark' : darkQuery.matches
+        }
+
+        /** Sync the button's pressed state with the effective theme. */
+        function syncThemeButton() {
+            themeButton.setAttribute('aria-pressed', String(isDark()))
+        }
+
+        themeButton.addEventListener('click', () => {
+            document.documentElement.dataset.theme = isDark() ? 'light' : 'dark'
+            syncThemeButton()
+        })
+        darkQuery.addEventListener('change', syncThemeButton)
+        syncThemeButton()
+
+        widthInput.addEventListener('input', () => {
+            widthOut.textContent = widthInput.value
+            document.querySelectorAll('.parent').forEach((el) => {
+                el.style.width = `${widthInput.value}%`
+            })
+        })
+
+        /**
+         * Fetch and parse a JSON file.
+         * @param {string} url File URL
+         * @return {Promise<*>} Parsed JSON
+         */
+        async function getJson(url) {
+            const res = await fetch(url)
+            if (!res.ok) throw new Error(`${url}: ${res.status} ${res.statusText}`)
+            return res.json()
+        }
+
+        /**
+         * Create a closed details/summary section containing preformatted text.
+         * @param {string} label Summary text
+         * @param {string} text Text to show
+         * @return {HTMLDetailsElement} Details element
+         */
+        function makeDetails(label, text) {
+            const details = document.createElement('details')
+            const summary = document.createElement('summary')
+            summary.textContent = label
+            const pre = document.createElement('pre')
+            pre.textContent = text
+            details.append(summary, pre)
+            return details
+        }
+
+        /**
+         * Render one test data set as a page section.
+         * @param {string} file Data file name
+         * @return {Promise<HTMLElement>} Section element
+         */
+        async function renderCase(file) {
+            const section = document.createElement('section')
+            section.id = file.replace(/\.json$/, '')
+
+            try {
+                const test = await getJson(`./data/${file}`)
+                const html = buildTable(test.data, test.columns, test.options)
+
+                const heading = document.createElement('h2')
+                heading.textContent = test.title ?? file
+                const desc = document.createElement('p')
+                desc.textContent = test.description ?? ''
+
+                const parent = document.createElement('div')
+                parent.className = 'parent'
+                parent.style.width = `${widthInput.value}%`
+                parent.innerHTML = html
+
+                const htmlDetails = makeDetails(
+                    'Generated HTML',
+                    html.replace(/(<\/(?:caption|thead|tbody|tr)>)/g, '$1\n'),
+                )
+                const inputDetails = makeDetails(
+                    'Input data',
+                    JSON.stringify({ data: test.data, columns: test.columns, options: test.options }, null, 2),
+                )
+
+                section.append(heading, desc, parent, htmlDetails, inputDetails)
+            } catch (e) {
+                const p = document.createElement('p')
+                p.className = 'error'
+                p.setAttribute('role', 'alert')
+                p.textContent = `Failed to render ${file}: ${e.message}`
+                section.append(p)
+            }
+
+            return section
+        }
+
+        try {
+            const files = await getJson('./data/index.json')
+            const sections = await Promise.all(files.map(renderCase))
+            results.replaceChildren(...sections)
+        } catch (e) {
+            results.innerHTML = ''
+            const p = document.createElement('p')
+            p.className = 'error'
+            p.setAttribute('role', 'alert')
+            p.textContent = `Could not load test data: ${e.message}. Serve this page over HTTP (npm run serve).`
+            results.append(p)
+        }
+    </script>
+</body>
+</html>
