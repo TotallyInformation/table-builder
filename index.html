@@ -195,7 +195,7 @@
         }
 
         try {
-            const files = await getJson('./data/index.json')
+            const files = await getJson('./test/data/index.json')
             const sections = await Promise.all(files.map(renderCase))
             results.replaceChildren(...sections)
         } catch (e) {
