@@ -88,15 +88,17 @@ The table fills up to 100% of its parent element, so size the parent to size the
 buildTable(data, columns?, options?) // => string
 ```
 
-### `data`
+### Input data
 
 An array of objects. Each item is a row. Items that are not objects produce an empty row. Anything that is not an array is treated as no rows.
 
-If `columns` is not given, the columns (and their headings) are the property names of the first row.
+Each item consists of an object who's properties are the table columns. If the value of any property is an array or object, it will be "stringified".
 
 ### Columns
 
-An optional object where each property is a column. The property name is matched against the property names in each data row. Columns are shown in the order defined, and only columns that are defined are shown. A column that is missing from a row produces an empty cell.
+If the `columns` input property is not given, the columns (and their headings) are the property names of the first row.
+
+Columns is an optional object where each property is a column. The property name is matched against the property names in each data row. Columns are shown in the order defined, and only columns that are defined are shown. A column that is missing from a row produces an empty cell.
 
 Each value is either a string, which is used as the column heading, or an object:
 
@@ -105,10 +107,10 @@ Each value is either a string, which is used as the column heading, or an object
 | `title`       | All                 | Column heading. Defaults to the property name.                                                               |
 | `description` | All                 | Added to the heading's `title` attribute (shown as a tooltip).                                               |
 | `type`        | All                 | Expected data type. Defaults to `"any"`. Adds a `tb-type-<type>` class to the column's cells.                |
-| `order`       | All                 | Number that overrides the column position. Columns without `order` use their position in the definition.     |
+| `order`       | All                 | Number that overrides the column position. Columns without `order` use their position in the data.           |
 | `sort`        | All                 | `"nosort"`: no sort button. `"asc"` or `"desc"`: sort button, and the rows start sorted by this column. Anything else (default): sort button, rows start in input order. See [Sorting](#sorting). |
 | `default`     | All                 | Value used when a row has no value for the column (the property is missing, `undefined` or `null`). See [Default values](#default-values). |
-| `html`         | All                 | If `true`, string values, `default`, `before` and `after` are rendered as HTML instead of text. **Only use with trusted HTML.** See [HTML in cells](#html-in-cells). |
+| `html`        | All                 | If `true`, string values, `default`, `before` and `after` are rendered as HTML instead of text. **Only use with trusted HTML.** See [HTML in cells](#html-in-cells). |
 | `before`      | All                 | Text added before each cell's content. Not added to empty cells.                                             |
 | `after`       | All                 | Text added after each cell's content. Not added to empty cells.                                              |
 | `dp`          | Numeric types       | Number of decimal places (integer, 0 to 20). Values are rounded and padded.                                  |
@@ -285,6 +287,7 @@ The look is controlled by CSS custom properties set on `.tb-wrapper`. Override t
 
 | Property              | Purpose                                   |
 | --------------------- | ----------------------------------------- |
+| `--tbl-base-hue`      | Sets the overall hue (0-360 on the color wheel). Uses `--base-hue` which is not set, use this in your own CSS to control the base colour. Defaults to 201. |
 | `--tb-fg`, `--tb-bg`  | Text and background colours               |
 | `--tb-head-fg`, `--tb-head-bg` | Header text and background       |
 | `--tb-stripe-bg`      | Background of alternate rows              |
