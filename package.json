@@ -1,9 +1,19 @@
 {
-  "name": "table-builder",
+  "name": "@totallyinformation/table-builder",
   "version": "1.0.0",
-  "description": "Builds HTML tables from data inputs",
-  "type": "commonjs",
-  "main": "./dist/node/table-builder.min.cjs",
+  "description": "Builds accessible HTML tables from an array of objects. The core module only generates an HTML string, so it works unchanged in node.js and in the browser (no DOM or node-only APIs are used). dependency-free",
+  "keywords": [
+    "table",
+    "html",
+    "javascript",
+    "css",
+    "web",
+    "web-development",
+    "nodejs",
+    "node-js"
+  ],
+  "type": "module",
+  "main": "./dist/node/table-builder.min.mjs",
   "module": "./dist/node/table-builder.min.mjs",
   "browser": "./dist/browser/table-builder.min.mjs",
   "exports": {
@@ -42,7 +52,6 @@
     "test": "npm run build && node test/run.mjs && node test/run-dom.mjs",
     "serve": "node test/serve.mjs"
   },
-  "keywords": [],
   "author": "Julian Knight (Totally Information)",
   "license": "Apache-2.0",
   "devDependencies": {
