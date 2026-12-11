@@ -160,7 +160,7 @@
             section.id = file.replace(/\.json$/, '')
 
             try {
-                const test = await getJson(`./data/${file}`)
+                const test = await getJson(`./test/data/${file}`)
                 const html = buildTable(test.data, test.columns, test.options)
 
                 const heading = document.createElement('h2')
