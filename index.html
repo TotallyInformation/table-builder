@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Table Builder - test page</title>
-    <link rel="stylesheet" href="../dist/table-builder.css">
+    <link rel="stylesheet" href="dist/table-builder.min.css">
     <style>
         /* Page theme: follows the browser preference unless data-theme is set on <html> */
         :root {
@@ -78,7 +78,7 @@
     </main>
 
     <script type="module">
-        import { buildTable, enableSorting, enableReordering } from '../dist/browser/table-builder.min.mjs'
+        import { buildTable, enableSorting, enableReordering } from 'dist/browser/table-builder.min.mjs'
 
         const results = document.getElementById('results')
 
