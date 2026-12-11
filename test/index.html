@@ -9,32 +9,38 @@
         /* Page theme: follows the browser preference unless data-theme is set on <html> */
         :root {
             color-scheme: light;
-            --page-fg: #1a1a1a;
-            --page-bg: #fff;
-            --page-border: #6b7480;
-            --page-code-bg: #f4f4f4;
-            --page-error: #a30000;
-            --page-link: #0b4fd6;
+            --base-hue: 201;
+            --parent-bg: hsla(var(--base-hue), 11%, 91%, 0.51);
+            --page-fg: hsl(var(--base-hue), 0%, 10%);
+            --page-bg: hsl(var(--base-hue), 0%, 100%);
+            --page-border: hsl(var(--base-hue), 9%, 46%);
+            --page-code-bg: hsl(var(--base-hue), 0%, 96%);
+            --page-error: hsl(0, 100%, 32%);
+            --page-link: hsl(var(--base-hue), 90%, 44%);
         }
         @media (prefers-color-scheme: dark) {
             :root:not([data-theme='light']) {
                 color-scheme: dark;
-                --page-fg: #e6e8eb;
-                --page-bg: #0d1014;
-                --page-border: #8a94a0;
-                --page-code-bg: #1c222a;
-                --page-error: #ff8a8a;
-                --page-link: #8ab4ff;
+                --base-hue: 201;
+                --parent-bg: hsla(var(--base-hue), 11%, 91%, 0.10);
+                --page-fg: hsl(var(--base-hue), 11%, 91%);
+                --page-bg: hsl(var(--base-hue), 21%, 7%);
+                --page-border: hsl(var(--base-hue), 10%, 58%);
+                --page-code-bg: hsl(var(--base-hue), 20%, 14%);
+                --page-error: hsl(0, 100%, 77%);
+                --page-link: hsl(var(--base-hue), 100%, 77%);
             }
         }
         :root[data-theme='dark'] {
             color-scheme: dark;
-            --page-fg: #e6e8eb;
-            --page-bg: #0d1014;
-            --page-border: #8a94a0;
-            --page-code-bg: #1c222a;
-            --page-error: #ff8a8a;
-            --page-link: #8ab4ff;
+            --base-hue: 201;
+            --parent-bg: hsla(var(--base-hue), 11%, 91%, 0.10);
+            --page-fg: hsl(var(--base-hue), 11%, 91%);
+            --page-bg: hsl(var(--base-hue), 21%, 7%);
+            --page-border: hsl(var(--base-hue), 10%, 58%);
+            --page-code-bg: hsl(var(--base-hue), 20%, 14%);
+            --page-error: hsl(0, 100%, 77%);
+            --page-link: hsl(var(--base-hue), 100%, 77%);
         }
         body {
             font-family: system-ui, sans-serif;
@@ -49,7 +55,7 @@
         h1, h2 { line-height: 1.2; }
         section { margin-block: 2.5rem; }
         .controls { margin-block: 1rem; display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center; }
-        .parent { margin-block: 1rem; border: 1px dashed var(--page-border); padding: 0.5rem; }
+        .parent { margin-block: 1rem; background-color: var(--parent-bg); padding: 0.5rem; }
         details { margin-block: 0.5rem; }
         pre { overflow: auto; max-height: 20rem; background: var(--page-code-bg); padding: 0.5rem; }
         .error { color: var(--page-error); font-weight: 700; }
