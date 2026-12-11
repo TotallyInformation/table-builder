@@ -40,5 +40,5 @@ createServer(async (req, res) => {
         res.writeHead(404).end('Not found')
     }
 }).listen(port, () => {
-    console.log(`Serving ${root} at http://localhost:${port}/test/index.html`)
+    console.log(`Serving ${root} at http://localhost:${port}/index.html`)
 })
