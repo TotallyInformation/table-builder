@@ -24,6 +24,21 @@ export function announce(table, message) {
 }
 
 /**
+ * Claim an event for one listener, so that it is only handled once even when
+ * several roots that contain the table have listeners (for example the automatic
+ * listeners on the document plus a listener added with a different locale on a
+ * container). The innermost listener runs first, so it wins.
+ * @param {WeakSet<object>} handled Events already handled by the feature
+ * @param {Event} event The event
+ * @return {boolean} True if the caller should handle the event, false if it has already been handled
+ */
+export function claim(handled, event) {
+    if (handled.has(event)) return false
+    handled.add(event)
+    return true
+}
+
+/**
  * Work out which element to attach delegated listeners to.
  * @param {Element|Document} [root] Element or document. Defaults to `document`.
  * @param {string} name Name of the calling function, for the error message

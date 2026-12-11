@@ -78,15 +78,12 @@
     </main>
 
     <script type="module">
-        import { buildTable, enableSorting, enableReordering } from './dist/browser/table-builder.min.mjs'
+        // Importing the library is all that is needed: sorting and column reordering are switched on
+        // for every table on the page automatically.
+        import { buildTable } from './dist/browser/table-builder.min.mjs'
 
         const results = document.getElementById('results')
 
-        // One delegated listener makes the sort buttons of every table in #results work
-        enableSorting(results)
-
-        // Likewise for column drag/drop (only tables built with reorderColumns have draggable headings)
-        enableReordering(results)
         const widthInput = document.getElementById('width')
         const widthOut = document.getElementById('width-out')
 

@@ -6,9 +6,16 @@
  * keyboard (left/right arrow keys while the heading's move button has focus), so
  * the feature does not depend on a pointer (WCAG 2.2 SC 2.5.7).
  *
- * This needs a DOM. It does nothing at import time, so importing the module in node.js is safe.
+ * This needs a DOM. It does nothing at import time (the entry point enables it on the
+ * document when there is one), so importing the module in node.js is safe.
  */
-import { announce, listenerTarget } from './table-dom.mjs'
+import { announce, claim, listenerTarget } from './table-dom.mjs'
+
+/** Function that removes the reorder listeners, for each element or document that has them */
+const active = new WeakMap()
+
+/** Events that have already been handled (see `claim`) */
+const handled = new WeakSet()
 
 /** Selector for the keyboard/handle button inside a draggable heading */
 const MOVE_BUTTON = 'button.tb-move'
@@ -94,12 +101,16 @@ function dropTarget(th, clientX, from) {
  * Make the column headings of every table built with `reorderColumns` inside `root` draggable,
  * and their move buttons respond to the left/right arrow keys.
  * Uses delegated listeners, so tables added to `root` later also work.
+ * Importing the library in a browser already does this for the whole document, so calling this is
+ * not normally needed. Calling it again for the same `root` replaces the earlier listeners.
  * Browser only: needs a DOM.
  * @param {Element|Document} [root] Element (or document) containing the tables. Defaults to `document`.
  * @return {function(): void} Function that removes the listeners
  */
 export function enableReordering(root) {
     const target = listenerTarget(root, 'enableReordering')
+
+    active.get(target)?.()
 
     /** @type {{table: Element, from: number}|undefined} The column being dragged */
     let drag
@@ -126,7 +137,7 @@ export function enableReordering(root) {
 
     const onDragStart = (event) => {
         const th = headingOf(event.target)
-        if (!th) return
+        if (!th || !claim(handled, event)) return
 
         drag = { table: th.closest('table'), from: th.cellIndex }
         if (event.dataTransfer) {
@@ -142,7 +153,7 @@ export function enableReordering(root) {
 
     const onDragOver = (event) => {
         const th = headingOf(event.target)
-        if (!drag || !th || th.closest('table') !== drag.table) return
+        if (!drag || !th || th.closest('table') !== drag.table || !claim(handled, event)) return
 
         event.preventDefault()
         if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
@@ -154,7 +165,7 @@ export function enableReordering(root) {
 
     const onDrop = (event) => {
         const th = headingOf(event.target)
-        if (!drag || !th || th.closest('table') !== drag.table) return
+        if (!drag || !th || th.closest('table') !== drag.table || !claim(handled, event)) return
 
         event.preventDefault()
         const { table, from } = drag
@@ -172,7 +183,7 @@ export function enableReordering(root) {
         const button = source && typeof source.closest === 'function' ? source.closest(MOVE_BUTTON) : null
         const th = button ? button.closest('th') : null
         const table = th ? th.closest('table') : null
-        if (!th || !table) return
+        if (!th || !table || !claim(handled, event)) return
 
         event.preventDefault()
 
@@ -200,8 +211,11 @@ export function enableReordering(root) {
 
     for (const [name, listener] of Object.entries(listeners)) target.addEventListener(name, listener)
 
-    return () => {
+    const stop = () => {
         for (const [name, listener] of Object.entries(listeners)) target.removeEventListener(name, listener)
         finish()
+        if (active.get(target) === stop) active.delete(target)
     }
+    active.set(target, stop)
+    return stop
 }

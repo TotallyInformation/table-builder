@@ -3,13 +3,21 @@
  *
  * `buildTable` is pure string generation: no DOM or node-only APIs are used so
  * it works unchanged in both node.js and the browser. `enableSorting` and
- * `enableReordering` are the only parts that need a DOM and they are only
- * called by browser code.
+ * `enableReordering` are the only parts that need a DOM. When the module is loaded
+ * where there is a `document` (a browser) they are switched on for the whole
+ * document automatically, so sorting and reordering just work for any table
+ * built with `buildTable`, now or later. In node.js nothing touches the DOM.
  */
 import { createCollator, compareSortKeys } from './sort.mjs'
+import { enableSorting } from './table-sort.mjs'
+import { enableReordering } from './table-reorder.mjs'
 
-export { enableSorting } from './table-sort.mjs'
-export { enableReordering } from './table-reorder.mjs'
+export { enableSorting, enableReordering }
+
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    enableSorting(document)
+    enableReordering(document)
+}
 
 /** Default column type when none is given */
 const DEFAULT_TYPE = 'any'
@@ -385,10 +393,10 @@ function buildBody(data, cols, rowHeaderKey, locale, defaultSort) {
  * (`div.tb-wrapper`) containing the table, so that it meets WCAG 2.2 AA
  * requirements for scrollable content. Use with `table-builder.css`.
  *
- * Every column gets a sort button unless its `sort` is "nosort". The buttons need
- * `enableSorting` to be called in the browser to do anything. With `options.reorderColumns`
- * the column headings can be dragged (or moved with the keyboard), which needs
- * `enableReordering` to be called in the browser.
+ * Every column gets a sort button unless its `sort` is "nosort". In a browser, importing or loading
+ * the library makes the buttons work automatically (see `enableSorting`). With `options.reorderColumns`
+ * the column headings can be dragged (or moved with the keyboard), also automatically
+ * (see `enableReordering`).
  * @param {object[]} data Array of row objects. Each item becomes a `<tbody>` row.
  * @param {Object<string, (string|object)>} [columns] Optional column definitions keyed by data property.
  *   A string value is the column heading. An object may contain `title`, `description`
@@ -411,7 +419,7 @@ function buildBody(data, cols, rowHeaderKey, locale, defaultSort) {
  * @param {string|string[]} [options.locale] Locale(s) used for number formatting and text sorting. Defaults to the
  *   runtime's (browser's) locale.
  * @param {boolean} [options.reorderColumns] If true, column headings can be reordered by drag and drop or
- *   with the arrow keys (call `enableReordering` in the browser). Default false.
+ *   with the arrow keys. Default false.
  * @return {string} HTML string
  */
 export function buildTable(data, columns, options = {}) {

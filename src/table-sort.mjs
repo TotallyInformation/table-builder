@@ -1,11 +1,18 @@
 /**
  * Browser-side column sorting for tables made by `buildTable`.
  *
- * This is the only part of the module that needs a DOM. It does nothing at
- * import time, so importing the module in node.js is safe.
+ * This part of the module needs a DOM. It does nothing at import time (the
+ * entry point enables it on the document when there is one), so importing the
+ * module in node.js is safe.
  */
 import { createCollator, compareSortKeys } from './sort.mjs'
-import { announce, listenerTarget } from './table-dom.mjs'
+import { announce, claim, listenerTarget } from './table-dom.mjs'
+
+/** Function that removes the sort listener, for each element or document that has one */
+const active = new WeakMap()
+
+/** Click events that have already been handled (see `claim`) */
+const handled = new WeakSet()
 
 /** Next sort state when a sort button is pressed: none -> asc -> desc -> none */
 const NEXT = { none: 'asc', asc: 'desc', desc: 'none' }
@@ -83,7 +90,9 @@ function sortByButton(button, collator) {
 /**
  * Make the sort buttons of every table built by `buildTable` inside `root` work.
  * Uses a single delegated click listener, so tables added to `root` later also work.
- * Browser only: needs a DOM.
+ * Importing the library in a browser already does this for the whole document, so calling
+ * this is only needed to set a different locale for part of the page (or for the document).
+ * Calling it again for the same `root` replaces the earlier listener. Browser only: needs a DOM.
  * @param {Element|Document} [root] Element (or document) containing the tables. Defaults to `document`.
  * @param {object} [options] Optional settings
  * @param {string|string[]} [options.locale] Locale(s) used to compare text. Defaults to the browser's locale.
@@ -93,12 +102,20 @@ export function enableSorting(root, options = {}) {
     const target = listenerTarget(root, 'enableSorting')
     const collator = createCollator(options?.locale)
 
+    active.get(target)?.()
+
     const onClick = (event) => {
         const source = event.target
         const button = source && typeof source.closest === 'function' ? source.closest('button.tb-sort') : null
-        if (button) sortByButton(button, collator)
+        if (button && claim(handled, event)) sortByButton(button, collator)
     }
 
     target.addEventListener('click', onClick)
-    return () => target.removeEventListener('click', onClick)
+
+    const stop = () => {
+        target.removeEventListener('click', onClick)
+        if (active.get(target) === stop) active.delete(target)
+    }
+    active.set(target, stop)
+    return stop
 }

@@ -420,4 +420,37 @@ check('reorder: enableReordering needs a DOM', () => {
     assert.throws(() => enableReordering(), TypeError)
 })
 
+// Loading the library where a global `document` exists switches everything on without any calls.
+// A query string gives a fresh module instance, and the global is only set while it loads.
+const autoDom = new JSDOM('<!doctype html><html><body><main></main></body></html>')
+globalThis.document = autoDom.window.document
+const auto = await import('../dist/node/table-builder.min.mjs?auto')
+delete globalThis.document
+
+check('auto: sorting works with no enableSorting call', () => {
+    const { document } = autoDom.window
+    document.querySelector('main').innerHTML = auto.buildTable(sortingCase.data, sortingCase.columns, { ...sortingCase.options, locale: 'en-GB' })
+    press(document, 'Name')
+    assert.deepEqual(columnTexts(document, 0), ['item 1', 'Item 2', 'Item 3', 'Item 5', 'Item 7', 'Item 10', 'Item 20'])
+})
+
+check('auto: reordering works with no enableReordering call, for tables added later', () => {
+    const { document } = autoDom.window
+    const host = document.createElement('div')
+    host.innerHTML = auto.buildTable([{ a: 1, b: 2 }], { a: 'A', b: 'B' }, { reorderColumns: true })
+    document.body.append(host)
+    const button = host.querySelector('thead th button.tb-move')
+    button.dispatchEvent(new autoDom.window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))
+    assert.deepEqual(Array.from(host.querySelectorAll('thead th')).map((th) => th.textContent.trim()), ['B', 'A'])
+})
+
+check('auto: calling enableSorting again replaces the listener rather than sorting twice', () => {
+    const { document } = autoDom.window
+    const main = document.querySelector('main')
+    auto.enableSorting(document, { locale: 'en-GB' })
+    auto.enableSorting(main, { locale: 'en-GB' })
+    press(document, 'Name') // was ascending from the earlier check, so this goes to descending
+    assert.equal(document.querySelector('thead th').getAttribute('aria-sort'), 'descending')
+})
+
 console.log(`\n${passed} DOM checks passed`)

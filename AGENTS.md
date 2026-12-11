@@ -4,7 +4,7 @@ This file provides guidance to agents when working with code in this repository.
 
 ## Project
 
-- Module that creates HTML tables from input data. Must work in both node.js and the browser (no node-only or DOM-only APIs in core code). The only DOM code is the browser-side `enableSorting` in `src/table-sort.mjs` and `enableReordering` in `src/table-reorder.mjs` (with helpers in `src/table-dom.mjs`), which do nothing at import time so importing the bundle in node.js stays safe.
+- Module that creates HTML tables from input data. Must work in both node.js and the browser (no node-only or DOM-only APIs in core code). The only DOM code is the browser-side `enableSorting` in `src/table-sort.mjs` and `enableReordering` in `src/table-reorder.mjs` (with helpers in `src/table-dom.mjs`). They do nothing at import time themselves; the entry point `src/table-builder.mjs` enables both on `document` automatically when a global `document` exists (browser only), so users need no set-up calls. The `enable*` functions stay exported and are idempotent per root, and importing the bundle in node.js stays safe. A browser `<script src>` build (`dist/browser/table-builder.min.js`, global `TableBuilder`) is also produced.
 - Input: array of objects. Each array item is a `<tbody>` row; each object property is a column.
 - The first row of the input defines the column headers, which go in `<thead>`.
 - Optional 2nd input object defines columns: each property is a column, in the order defined, and main-data entries are matched against these keys. A property value is either:

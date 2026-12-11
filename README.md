@@ -7,6 +7,7 @@ Builds accessible HTML tables from an array of objects. The core module only gen
 - The generated HTML is designed to meet WCAG 2.2 AA (header scopes, caption, keyboard-focusable scroll region, escaped content). Cell content is escaped unless you opt a column in to HTML with `html` (see [HTML in cells](#html-in-cells)).
 - Every column has a sort button (an up/down icon showing ascending, descending or not sorted) unless you turn it off, and a column can be set to start sorted. See [Sorting](#sorting).
 - Optionally, columns can be reordered by drag and drop or with the keyboard. See [Reordering columns](#reordering-columns).
+- In a browser, sorting and reordering work automatically as soon as the library is loaded, either with a `<script>` tag or an `import`. No set-up calls are needed.
 - A stand-alone stylesheet is included: sticky header, table width up to 100% of its parent, automatic horizontal overflow, and light/dark themes that follow the browser preference.
 
 ## Install and build
@@ -26,6 +27,7 @@ The output in `dist/` is:
 | `dist/node/table-builder.min.cjs`    | node.js 22.19+, CommonJS, minified    |
 | `dist/browser/table-builder.min.mjs` | Browser (ES2019), ES module, minified |
 | `dist/browser/table-builder.min.cjs` | Browser (ES2019), CommonJS, minified  |
+| `dist/browser/table-builder.min.js`  | Browser (ES2019), plain script for a `<script src>` tag (global `TableBuilder`), minified |
 | `dist/table-builder.css`             | Table styles, unmodified copy of `src/table-builder.css` |
 | `dist/table-builder.min.css`         | Table styles, minified (browsers from early 2019) |
 
@@ -54,7 +56,9 @@ const { buildTable } = require('table-builder')
 
 ### Browser
 
-Load the stylesheet and the module, place the returned HTML in the page and call `enableSorting` once so the sort buttons work:
+Load the stylesheet and the library, then place the returned HTML in the page. Sorting and column reordering work straight away: loading the library in a browser switches both on for the whole document, including tables that are added to the page later.
+
+As a module:
 
 ```html
 <link rel="stylesheet" href="dist/table-builder.css">
@@ -62,11 +66,9 @@ Load the stylesheet and the module, place the returned HTML in the page and call
 <div id="people"></div>
 
 <script type="module">
-    import { buildTable, enableSorting, enableReordering } from './dist/browser/table-builder.min.mjs'
+    import { buildTable } from './dist/browser/table-builder.min.mjs'
 
-    const people = document.getElementById('people')
-
-    people.innerHTML = buildTable(
+    document.getElementById('people').innerHTML = buildTable(
         [
             { name: 'Ada Lovelace', born: 1815 },
             { name: 'Grace Hopper', born: 1906 },
@@ -74,13 +76,25 @@ Load the stylesheet and the module, place the returned HTML in the page and call
         undefined,
         { caption: 'Computing pioneers' },
     )
+</script>
+```
 
-    enableSorting(people)
-    enableReordering(people) // only needed with the reorderColumns option
+Or with a plain script tag, which creates the global `TableBuilder`:
+
+```html
+<link rel="stylesheet" href="dist/table-builder.css">
+<script src="dist/browser/table-builder.min.js"></script>
+
+<div id="people"></div>
+
+<script>
+    document.getElementById('people').innerHTML = TableBuilder.buildTable([{ name: 'Ada Lovelace', born: 1815 }])
 </script>
 ```
 
 The table fills up to 100% of its parent element, so size the parent to size the table.
+
+The `enableSorting` and `enableReordering` functions are still exported, but you only need them for something different from the automatic behaviour, for example to use another locale for sorting text (`enableSorting(document, { locale: 'de' })`) or to stop the behaviour with the function they return. Calling either again for the same element or document replaces the earlier listener, so nothing is ever handled twice.
 
 ## API
 
@@ -190,7 +204,7 @@ Unless a column's `sort` property is `"nosort"`, its heading contains a button t
 - **Default order**: set `sort` to `"asc"` or `"desc"` on a column and the generated rows start sorted by it (this works in node.js too, no browser needed). If several columns are set, the first one in column order is used. With no `sort` value, rows start in input order.
 - **None** restores the original input order, even when a column started sorted.
 - **How values compare**: real numbers, and values in numeric columns that can be read as numbers, sort numerically using their real value (not the rounded text). Everything else sorts by its displayed text, ignoring case, with numbers inside text compared as numbers (`Item 2` before `Item 10`). Numbers always sort before text, and empty cells always sort last, in both directions. Rows that compare equal keep their input order.
-- **Making the buttons work**: `buildTable` only generates HTML, so in the browser call `enableSorting(root?, options?)` once. It adds a single delegated click listener to `root` (an element or the document, default `document`), so it also works for tables added to `root` later. It returns a function that removes the listener. `options.locale` sets the locale used to compare text (default: the browser's locale). `enableSorting` needs a DOM, it throws a `TypeError` if there isn't one, but importing the module in node.js is safe.
+- **Making the buttons work**: nothing to do. Loading the library in a browser calls `enableSorting(document)` for you, which adds a single delegated click listener, so it works for every table on the page, including tables added later. Call `enableSorting(root?, options?)` yourself only to change the settings: `root` is an element or the document (default `document`) and `options.locale` sets the locale used to compare text (default: the browser's locale). A call for a `root` that already has sorting (including the automatic one on the document) replaces it. The function returns another function that removes the listener. `enableSorting` needs a DOM, it throws a `TypeError` if there isn't one. Importing the module in node.js is safe: nothing is enabled there.
 
 ```js
 const stop = enableSorting(document.getElementById('people'), { locale: 'en-GB' })
@@ -203,15 +217,13 @@ Set the `reorderColumns` option to `true` (the default is `false`) to let users 
 
 ```js
 const html = buildTable(rows, columns, { reorderColumns: true })
-// in the browser, once:
-enableReordering(document.getElementById('people'))
 ```
 
 - **Drag and drop**: every column heading becomes draggable. Drop it on the half of another heading where it should go: the left half (the half at the start of the row) puts it before that column, the other half puts it after. A bar on the heading shows the position while dragging.
 - **Keyboard**: each heading gets a grip button (the dotted icon). With the button focused, the left and right arrow keys move the column one place (the keys are swapped for right-to-left text) and focus stays on the button. Modified keys such as Alt+Left are ignored so they don't clash with browser shortcuts. This is the alternative to dragging that WCAG 2.2 requires, and it is the only way to reorder on touch devices, where browsers don't support HTML drag and drop.
 - **Announcements**: each move is announced in the status region (for example "Moved Team to position 3 of 5"), as is trying to move past either end.
 - **What moves**: the heading and the column's cell in every row. The order is only changed in the page: it is not remembered, and the `data`, `columns` and `order` are not changed. Sorting keeps working on the moved columns and the sorted column keeps its `aria-sort`.
-- **Setup**: like sorting, `buildTable` only generates the markup, so call `enableReordering(root?)` once in the browser. It uses delegated listeners on `root` (an element or the document, default `document`), works for tables added later and returns a function that removes the listeners. It throws a `TypeError` if there is no DOM, but importing the module in node.js is safe. Only tables built with `reorderColumns` react.
+- **Setup**: nothing to do. Like sorting, loading the library in a browser calls `enableReordering(document)` for you. It uses delegated listeners, so it works for tables added later. Only tables built with `reorderColumns` react. You can call `enableReordering(root?)` yourself to limit it to part of the page or to get the function that removes the listeners (a call for a `root` that already has it replaces the earlier one). It throws a `TypeError` if there is no DOM, but importing the module in node.js is safe.
 
 ### Options
 
@@ -308,7 +320,7 @@ npm test
 This rebuilds and then runs:
 
 - [`test/run.mjs`](test/run.mjs), which builds every JSON file in [`test/data`](test/data) using both the ES module and CommonJS bundles and checks the output.
-- [`test/run-dom.mjs`](test/run-dom.mjs), which uses [jsdom](https://github.com/jsdom/jsdom) (a dev dependency) to press the sort buttons, use the arrow keys, simulate drag and drop, and check the row and column order, `aria-sort` and announcements.
+- [`test/run-dom.mjs`](test/run-dom.mjs), which uses [jsdom](https://github.com/jsdom/jsdom) (a dev dependency) to press the sort buttons, use the arrow keys, simulate drag and drop, and check the row and column order, `aria-sort` and announcements. It also checks that loading the library where a `document` exists enables sorting and reordering automatically.
 
 To check the result visually in a browser:
 
