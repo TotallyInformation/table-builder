@@ -317,7 +317,7 @@ npm run build
 npm run serve
 ```
 
-Then open <http://localhost:8080/test/index.html>. The page renders each test data set, shows the generated HTML and the input data for it, and has controls for the parent width and a light/dark switch.
+Then open <http://localhost:8080/index.html>. The page renders each test data set, shows the generated HTML and the input data for it, and has controls for the parent width and a light/dark switch.
 
 `npm run test:data` regenerates the large data set, [`test/data/large.json`](test/data/large.json).
 
