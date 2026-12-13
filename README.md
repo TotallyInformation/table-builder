@@ -7,6 +7,7 @@ Builds accessible HTML tables from an array of objects. The core module only gen
 - The generated HTML is designed to meet WCAG 2.2 AA (header scopes, caption, keyboard-focusable scroll region, escaped content). Cell content is escaped unless you opt a column in to HTML with `html` (see [HTML in cells](#html-in-cells)).
 - Every column has a sort button (an up/down icon showing ascending, descending or not sorted) unless you turn it off, and a column can be set to start sorted. See [Sorting](#sorting).
 - Optionally, columns can be reordered by drag and drop or with the keyboard. See [Reordering columns](#reordering-columns).
+- Optionally, the column headings can be hidden. See [Hiding the headings](#hiding-the-headings).
 - In a browser, sorting and reordering work automatically as soon as the library is loaded, either with a `<script>` tag or an `import`. No set-up calls are needed.
 - A stand-alone stylesheet is included: sticky header, table width up to 100% of its parent, automatic horizontal overflow, and light/dark themes that follow the browser preference.
 
@@ -203,6 +204,12 @@ Unless a column's `sort` property is `"nosort"`, its heading contains a button t
 
 - **Default order**: set `sort` to `"asc"` or `"desc"` on a column and the generated rows start sorted by it (this works in node.js too, no browser needed). If several columns are set, the first one in column order is used. With no `sort` value, rows start in input order.
 - **None** restores the original input order, even when a column started sorted.
+- **Turning sorting off**: set the `noSort` option to `true` (the default is `false`) to remove all sort buttons for the whole table. The headings are plain text, the click-to-sort behaviour has nothing to attach to, and the sorting markup (`data-tb-index`, `data-tb-sort`) is left out. A column's `sort` of `"asc"` or `"desc"` still sets a fixed row order (and `aria-sort` on its heading), the user just can't change it. The `tb-status` region is only added if `reorderColumns` is on. Only the boolean `true` turns it on.
+
+```js
+const html = buildTable(rows, { name: 'Name', score: { title: 'Score', sort: 'desc' } }, { noSort: true })
+```
+
 - **How values compare**: real numbers, and values in numeric columns that can be read as numbers, sort numerically using their real value (not the rounded text). Everything else sorts by its displayed text, ignoring case, with numbers inside text compared as numbers (`Item 2` before `Item 10`). Numbers always sort before text, and empty cells always sort last, in both directions. Rows that compare equal keep their input order.
 - **Making the buttons work**: nothing to do. Loading the library in a browser calls `enableSorting(document)` for you, which adds a single delegated click listener, so it works for every table on the page, including tables added later. Call `enableSorting(root?, options?)` yourself only to change the settings: `root` is an element or the document (default `document`) and `options.locale` sets the locale used to compare text (default: the browser's locale). A call for a `root` that already has sorting (including the automatic one on the document) replaces it. The function returns another function that removes the listener. `enableSorting` needs a DOM, it throws a `TypeError` if there isn't one. Importing the module in node.js is safe: nothing is enabled there.
 
@@ -225,6 +232,19 @@ const html = buildTable(rows, columns, { reorderColumns: true })
 - **What moves**: the heading and the column's cell in every row. The order is only changed in the page: it is not remembered, and the `data`, `columns` and `order` are not changed. Sorting keeps working on the moved columns and the sorted column keeps its `aria-sort`.
 - **Setup**: nothing to do. Like sorting, loading the library in a browser calls `enableReordering(document)` for you. It uses delegated listeners, so it works for tables added later. Only tables built with `reorderColumns` react. You can call `enableReordering(root?)` yourself to limit it to part of the page or to get the function that removes the listeners (a call for a `root` that already has it replaces the earlier one). It throws a `TypeError` if there is no DOM, but importing the module in node.js is safe.
 
+### Hiding the headings
+
+Set the `noHeadings` option to `true` (the default is `false`) to not show the column headings:
+
+```js
+const html = buildTable(rows, columns, { noHeadings: true })
+```
+
+- **Still in the HTML**: the `<thead>` is still generated, with the headings as plain text, but the table gets the class `tb-no-headings` and the stylesheet hides the header visually (not with `display: none`), so screen readers can still use the headings to describe each column. Without `table-builder.css` the headings will show.
+- **No controls**: as controls the user cannot see must not be focusable, there are no sort buttons and no move buttons, so `reorderColumns` is ignored. The sorting markup (`data-tb-index`, `data-tb-sort` and the `tb-status` region) is left out too.
+- **Default sort**: a column's `sort` of `"asc"` or `"desc"` still orders the rows (and `aria-sort` stays on its heading), the user just can't change it.
+- Only the boolean `true` turns it on.
+
 ### Options
 
 | Option            | Description                                                                                                         |
@@ -235,6 +255,8 @@ const html = buildTable(rows, columns, { reorderColumns: true })
 | `rowHeaderColumn` | Key of a column whose cells are rendered as row headers (`<th scope="row">`).                                       |
 | `locale`          | Locale (string or array) for number formatting and for the default sort of text. Defaults to the runtime's locale, i.e. the browser's locale. |
 | `reorderColumns`  | Boolean, default `false`. If `true`, column headings can be reordered by drag and drop or the arrow keys. See [Reordering columns](#reordering-columns). |
+| `noHeadings`      | Boolean, default `false`. If `true`, the column headings are not shown (they stay in the HTML, visually hidden) and there are no sort or reorder controls. See [Hiding the headings](#hiding-the-headings). |
+| `noSort`          | Boolean, default `false`. If `true`, there are no sort buttons, so the user cannot sort the table. A column's `sort` of `"asc"` or `"desc"` still sets a fixed order. See [Sorting](#sorting). |
 
 ### Output
 
@@ -260,17 +282,24 @@ The result is a single string:
 
 (Whitespace added here for readability, the real output has none.) The wrapper is the horizontal/vertical scroll container. It is focusable so keyboard users can scroll it, and labelled so that screen readers can announce it.
 
-The sorting markup is only present if at least one column is sortable: the sort button (inside the heading), `aria-sort` on the column the rows start sorted by, `data-tb-index` (the row's original position) on each row, `data-tb-sort` (the numeric value to sort by) on cells with numeric values, and the `tb-status` live region. A column set to `"nosort"` has a plain text heading and no `data-tb-sort` values.
+The sorting markup is only present if at least one column is sortable and the `noSort` option is not set: the sort button (inside the heading), `aria-sort` on the column the rows start sorted by, `data-tb-index` (the row's original position) on each row, `data-tb-sort` (the numeric value to sort by) on cells with numeric values, and the `tb-status` live region. A column set to `"nosort"` has a plain text heading and no `data-tb-sort` values.
 
 With `reorderColumns`, each heading also gets `draggable="true"` and its content is wrapped as `<div class="tb-head"><button type="button" class="tb-move" aria-label="Move column …" aria-keyshortcuts="ArrowLeft ArrowRight"></button>` followed by the sort button (or, for a `"nosort"` column, `<span class="tb-label">`) and `</div>`. The `tb-status` region is added even if no column is sortable.
 
+With `noSort`, headings are plain text (`<th scope="col">Heading</th>`, or a `<span class="tb-label">` inside the `tb-head` wrapper with `reorderColumns`) and only `aria-sort` for a fixed `sort` remains.
+
+With `noHeadings`, the `<table>` has the extra class `tb-no-headings` and each heading is plain text only (`<th scope="col">Heading</th>`), with none of the sort or reorder markup described above.
+
 All text from the data, column definitions and options is HTML-escaped, except for string values, `default`, `before` and `after` of columns that have `html: true`. Objects and arrays in cells are shown as JSON, dates as ISO strings, and `null`/`undefined` as empty cells.
+
+> [!NOTE]
+> For anyone using this library in a Markdown-IT plugin or similar, you will need to run the exported functions `enableReordering`, adn `enableSorting` manually, passing a suitable parent element DOM reference. This must be done _after_ the HTML has been added to the DOM.
 
 ## Styling
 
 Include `dist/table-builder.min.css` (or the unminified `dist/table-builder.css`). It provides:
 
-- A sticky header row (the `<th>` cells in `<thead>`).
+- A sticky header row (the `<th>` cells in `<thead>`), or a visually hidden one for tables built with `noHeadings`.
 - Table width up to 100% of the parent, with automatic scrolling when the content is larger than the parent. Each column is no wider than its widest cell (heading, body or footing) and no wider than the table's available width, so a table with little content shrinks rather than stretching. Vertical scrolling starts at `--tb-max-height` (default `80vh`) so the sticky header is useful.
 - Zebra stripes, row hover and a visible keyboard focus ring.
 - Styling for the sort buttons: they look like the heading text, with the up/down icon drawn in CSS in the text colour.
