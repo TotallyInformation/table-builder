@@ -1,0 +1,24 @@
+{
+    "title": "No headings (noHeadings: true)",
+    "description": "The column headings are not shown but are still in the HTML for screen readers. With no visible headings there are no sort or reorder controls, but the default sort (here by Score, descending) still orders the rows.",
+    "options": {
+        "caption": "Table without visible headings",
+        "id": "no-headings-table",
+        "rowHeaderColumn": "name",
+        "noHeadings": true
+    },
+    "columns": {
+        "name": "Name",
+        "score": {
+            "title": "Score",
+            "type": "number",
+            "sort": "desc"
+        },
+        "team": "Team"
+    },
+    "data": [
+        { "name": "Ada", "score": 36, "team": "Engines" },
+        { "name": "Grace", "score": 85, "team": "Compilers" },
+        { "name": "Alan", "score": 41, "team": "Codebreaking" }
+    ]
+}

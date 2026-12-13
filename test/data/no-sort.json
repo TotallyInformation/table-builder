@@ -1,0 +1,25 @@
+{
+    "title": "No sort buttons (noSort: true)",
+    "description": "The headings are shown but there are no sort buttons, so the user cannot sort the table. The column's fixed sort (here by Score, descending) still orders the rows. Columns can still be reordered.",
+    "options": {
+        "caption": "Table without sort buttons",
+        "id": "no-sort-table",
+        "rowHeaderColumn": "name",
+        "noSort": true,
+        "reorderColumns": true
+    },
+    "columns": {
+        "name": "Name",
+        "score": {
+            "title": "Score",
+            "type": "number",
+            "sort": "desc"
+        },
+        "team": "Team"
+    },
+    "data": [
+        { "name": "Ada", "score": 36, "team": "Engines" },
+        { "name": "Grace", "score": 85, "team": "Compilers" },
+        { "name": "Alan", "score": 41, "team": "Codebreaking" }
+    ]
+}

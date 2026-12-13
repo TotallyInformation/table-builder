@@ -7,6 +7,8 @@
     "html.json",
     "sorting.json",
     "reorder.json",
+    "no-headings.json",
+    "no-sort.json",
     "escaping.json",
     "empty.json",
     "large.json"

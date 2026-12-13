@@ -205,7 +205,7 @@ check('reorder: markup is only added when reorderColumns is true', () => {
     assert.deepEqual(headings(html), ['Name', 'Team', 'Age', 'City', 'Notes &lt;&amp; more&gt;'])
 
     for (const [file, other] of Object.entries(cases)) {
-        if (file === 'reorder.json') continue
+        if (file === 'reorder.json' || file === 'no-sort.json') continue
         assert.ok(!other.html.includes('draggable'), `${file}: no draggable headings`)
         assert.ok(!other.html.includes('tb-move'), `${file}: no move buttons`)
     }
@@ -226,6 +226,56 @@ check('reorder: output order and sorting are not changed by the option', () => {
     const { html } = cases['reorder.json']
     const names = bodyRows(html).map((cells) => cells[0])
     assert.deepEqual(names, ['Katherine', 'Grace', 'Alan', 'Ada'], 'default sort by age desc still applies')
+})
+
+check('noHeadings: headings stay in the HTML as plain text, hidden by a class, with no controls', () => {
+    const { html } = cases['no-headings.json']
+    assert.ok(html.includes('class="tb-table tb-no-headings"'))
+    assert.deepEqual(headings(html), ['Name', 'Score', 'Team'])
+    assert.ok(html.includes('<thead><tr><th scope="col">Name</th>'))
+    assert.ok(!html.includes('<button'), 'no sort buttons')
+    assert.ok(!html.includes('tb-status'), 'no live region')
+    assert.ok(!html.includes('data-tb-'), 'no sort data')
+    assert.match(html, /<th scope="col" class="tb-type-number" aria-sort="descending">Score<\/th>/, 'default sort is kept')
+    assert.deepEqual(bodyRows(html).map((cells) => cells[0]), ['Grace', 'Alan', 'Ada'], 'default sort still orders the rows')
+})
+
+check('noHeadings: reorderColumns is ignored, and only the boolean true turns it on', () => {
+    const data = [{ a: 1 }]
+    const both = buildEsm(data, { a: 'A' }, { noHeadings: true, reorderColumns: true })
+    assert.ok(!both.includes('draggable'))
+    assert.ok(!both.includes('tb-move'))
+    assert.ok(!both.includes('tb-status'))
+    assert.ok(both.includes('tb-no-headings'))
+    for (const value of [false, 'true', 1, undefined]) {
+        const html = buildEsm(data, { a: 'A' }, { noHeadings: value })
+        assert.ok(!html.includes('tb-no-headings'), String(value))
+        assert.ok(html.includes('class="tb-sort"'), String(value))
+    }
+})
+
+check('noSort: headings are plain, no sort markup, but the fixed sort still orders the rows', () => {
+    const { html } = cases['no-sort.json']
+    assert.ok(!html.includes('tb-sort'), 'no sort buttons or icons')
+    assert.ok(!html.includes('data-tb-'), 'no sort data')
+    assert.ok(html.includes('tb-move'), 'reordering still works')
+    assert.ok(html.includes('<span class="tb-label">Name</span>'), 'plain label in the reorder heading')
+    assert.ok(html.includes('tb-status'), 'status region kept for reordering')
+    assert.match(html, /aria-sort="descending"/, 'fixed sort is still shown')
+    assert.deepEqual(bodyRows(html).map((cells) => cells[0]), ['Grace', 'Alan', 'Ada'])
+})
+
+check('noSort: without reorder there is no status region, and only the boolean true turns it on', () => {
+    const data = [{ a: 2 }, { a: 1 }]
+    const columns = { a: { title: 'A', sort: 'asc' } }
+    const html = buildEsm(data, columns, { noSort: true })
+    assert.ok(html.includes('<th scope="col" aria-sort="ascending">A</th>'))
+    assert.ok(!html.includes('<button'))
+    assert.ok(!html.includes('tb-status'))
+    assert.deepEqual(bodyRows(html), [['1'], ['2']])
+    for (const value of [false, 'true', 1, undefined]) {
+        assert.ok(buildEsm(data, columns, { noSort: value }).includes('class="tb-sort"'), String(value))
+    }
 })
 
 check('html: HTML is rendered in html columns only, and sorted by its text', () => {

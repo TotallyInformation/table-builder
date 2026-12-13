@@ -3,6 +3,7 @@
 ## Next
 
 * Nothing yet
+* If input is an object, ...
 
 ## Maybe
 
