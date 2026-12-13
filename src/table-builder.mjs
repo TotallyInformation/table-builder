@@ -300,12 +300,17 @@ function openTag(tag, cls, extra = '') {
  * default-sorted column gets `aria-sort`. The sort icon is drawn by the stylesheet.
  * With `reorder`, each heading is draggable and gets a move button (a grip icon drawn by the
  * stylesheet) that moves the column with the left/right arrow keys, see table-reorder.mjs.
+ * With `plain` the headings are plain text only (no sort or move buttons): used when the headings
+ * are visually hidden, as controls the user cannot see must not be focusable.
+ * With `noSort` no column gets a sort button (a default sort still sets `aria-sort`).
  * @param {object[]} cols Ordered columns
  * @param {{column: number, direction: string}} [defaultSort] Default sort
  * @param {boolean} [reorder] True if columns can be reordered
+ * @param {boolean} [plain] True for plain text headings
+ * @param {boolean} [noSort] True if there are no sort buttons
  * @return {string} HTML for the table head
  */
-function buildHead(cols, defaultSort, reorder = false) {
+function buildHead(cols, defaultSort, reorder = false, plain = false, noSort = false) {
     const cells = cols.map((col, index) => {
         const attrs = ['scope="col"']
         const cls = columnClass(col)
@@ -320,14 +325,16 @@ function buildHead(cols, defaultSort, reorder = false) {
             + `<span class="${CSS_PREFIX}-sort-icon" aria-hidden="true"></span></button>`
 
         let content
-        if (reorder) {
+        if (plain) {
+            content = label
+        } else if (reorder) {
             attrs.push('draggable="true"')
             const moveLabel = escapeHtml(`Move column ${col.title}. The left and right arrow keys move it.`)
             const moveButton = `<button type="button" class="${CSS_PREFIX}-move" aria-label="${moveLabel}" aria-keyshortcuts="ArrowLeft ArrowRight"></button>`
-            const heading = isSortable(col) ? sortButton : `<span class="${CSS_PREFIX}-label">${label}</span>`
+            const heading = !noSort && isSortable(col) ? sortButton : `<span class="${CSS_PREFIX}-label">${label}</span>`
             content = `<div class="${CSS_PREFIX}-head">${moveButton}${heading}</div>`
         } else {
-            content = isSortable(col) ? sortButton : label
+            content = !noSort && isSortable(col) ? sortButton : label
         }
 
         return `<th ${attrs.join(' ')}>${content}</th>`
@@ -345,11 +352,12 @@ function buildHead(cols, defaultSort, reorder = false) {
  * @param {string} [rowHeaderKey] Column key whose cells are rendered as row headers
  * @param {string|string[]} [locale] Locale(s) for number formatting and text sorting
  * @param {{column: number, direction: 'asc'|'desc'}} [defaultSort] Default sort
+ * @param {boolean} [interactive] False if the user cannot re-sort the table (no sorting markup is added)
  * @return {string} HTML for the table body
  */
-function buildBody(data, cols, rowHeaderKey, locale, defaultSort) {
+function buildBody(data, cols, rowHeaderKey, locale, defaultSort, interactive = true) {
     const formatters = cols.map((col) => makeFormatter(col, locale))
-    const anySortable = cols.some(isSortable)
+    const anySortable = interactive && cols.some(isSortable)
 
     const entries = data.map((row, index) => {
         const item = row !== null && typeof row === 'object' ? row : {}
@@ -374,7 +382,7 @@ function buildBody(data, cols, rowHeaderKey, locale, defaultSort) {
         const html = cells.map(({ html: content, key }, colIndex) => {
             const col = cols[colIndex]
             const cls = columnClass(col)
-            const extra = typeof key === 'number' && isSortable(col) ? ` data-tb-sort="${key}"` : ''
+            const extra = anySortable && typeof key === 'number' && isSortable(col) ? ` data-tb-sort="${key}"` : ''
             if (rowHeaderKey !== undefined && col.key === rowHeaderKey) {
                 return `${openTag('th scope="row"', cls, extra)}${content}</th>`
             }
@@ -393,33 +401,40 @@ function buildBody(data, cols, rowHeaderKey, locale, defaultSort) {
  * (`div.tb-wrapper`) containing the table, so that it meets WCAG 2.2 AA
  * requirements for scrollable content. Use with `table-builder.css`.
  *
- * Every column gets a sort button unless its `sort` is "nosort". In a browser, importing or loading
+ * Every column gets a sort button unless its `sort` is "nosort" or `options.noSort` is set. In a browser, importing or loading
  * the library makes the buttons work automatically (see `enableSorting`). With `options.reorderColumns`
  * the column headings can be dragged (or moved with the keyboard), also automatically
  * (see `enableReordering`).
  * @param {object[]} data Array of row objects. Each item becomes a `<tbody>` row.
  * @param {Object<string, (string|object)>} [columns] Optional column definitions keyed by data property.
- *   A string value is the column heading. An object may contain `title`, `description`
- *   (added as the heading's `title` attribute), `type` (default "any") and `order` (numeric
- *   position override). Unknown properties are ignored for now but preserved for future use.
- *   For every column type, `before` and `after` (text) are added around each non-empty cell.
- *   For numeric types (number, integer, decimal, currency), `dp` (integer, decimal places) and
- *   `separator` (boolean, locale-specific thousands separator) control number formatting.
- *   `sort` is "nosort" (no sort button), "asc" or "desc" (sort button, and the rows start sorted
- *   by this column; the first such column wins) or anything else (sort button, input order).
- *   `default` is used instead when a row has no value (missing, undefined or null) for the column.
- *   It is formatted and sorted exactly as if it were in the data.
- *   `html` (boolean): if true, string values, `default`, `before` and `after` are inserted as HTML
- *   without escaping. SECURITY: only use with trusted or already sanitised HTML.
+   *   A string value is the column heading. An object may contain `title`, `description`
+   *   (added as the heading's `title` attribute), `type` (default "any") and `order` (numeric
+   *   position override). Unknown properties are ignored for now but preserved for future use.
+   *   For every column type, `before` and `after` (text) are added around each non-empty cell.
+   *   For numeric types (number, integer, decimal, currency), `dp` (integer, decimal places) and
+   *   `separator` (boolean, locale-specific thousands separator) control number formatting.
+   *   `sort` is "nosort" (no sort button), "asc" or "desc" (sort button, and the rows start sorted
+   *   by this column; the first such column wins) or anything else (sort button, input order).
+   *   With `options.noSort`, `asc` and `desc` still set the fixed order, but there are no sort buttons.
+   *   `default` is used instead when a row has no value (missing, undefined or null) for the column.
+   *   It is formatted and sorted exactly as if it were in the data.
+   *   `html` (boolean): if true, string values, `default`, `before` and `after` are inserted as HTML
+   *   without escaping. SECURITY: only use with trusted or already sanitised HTML.
  * @param {object} [options] Optional settings
  * @param {string} [options.caption] Table caption (also used as the label of the scroll region)
  * @param {string} [options.id] id attribute for the `<table>`
  * @param {string} [options.className] Extra class name(s) for the `<table>`
  * @param {string} [options.rowHeaderColumn] Column key whose cells become `<th scope="row">`
  * @param {string|string[]} [options.locale] Locale(s) used for number formatting and text sorting. Defaults to the
- *   runtime's (browser's) locale.
+   *   runtime's (browser's) locale.
  * @param {boolean} [options.reorderColumns] If true, column headings can be reordered by drag and drop or
- *   with the arrow keys. Default false.
+   *   with the arrow keys. Default false.
+ * @param {boolean} [options.noHeadings] If true, the column headings are not shown. They are still in the
+   *   HTML (visually hidden, so screen readers can use them) as plain text. As the user cannot see the
+   *   headings there are no sort or reorder controls, but a column's default `sort` still orders the rows.
+   *   Default false.
+ * @param {boolean} [options.noSort] If true, there are no sort buttons (so the user cannot sort the table) and
+   *   no sorting markup. A column's `sort` of "asc" or "desc" still sets a fixed row order. Default false.
  * @return {string} HTML string
  */
 export function buildTable(data, columns, options = {}) {
@@ -432,23 +447,30 @@ export function buildTable(data, columns, options = {}) {
         ? opts.rowHeaderColumn
         : undefined
 
+    const noHeadings = opts.noHeadings === true
+    const noSort = opts.noSort === true
+
     const tableAttrs = []
     if (opts.id) tableAttrs.push(`id="${escapeHtml(opts.id)}"`)
-    tableAttrs.push(`class="${escapeHtml([`${CSS_PREFIX}-table`, opts.className].filter(Boolean).join(' '))}"`)
+    const tableClasses = [`${CSS_PREFIX}-table`, noHeadings ? `${CSS_PREFIX}-no-headings` : '', opts.className]
+    tableAttrs.push(`class="${escapeHtml(tableClasses.filter(Boolean).join(' '))}"`)
 
     const caption = opts.caption ? `<caption>${escapeHtml(opts.caption)}</caption>` : ''
     const label = opts.caption ? String(opts.caption) : 'Data table'
 
-    const reorder = opts.reorderColumns === true
+    // Hidden headings cannot have controls, so there is nothing to sort or reorder
+    const reorder = !noHeadings && opts.reorderColumns === true
 
     // Live region used by enableSorting and enableReordering to announce changes
-    const status = reorder || cols.some(isSortable) ? `<div class="${CSS_PREFIX}-status" role="status"></div>` : ''
+    const status = reorder || (!noHeadings && !noSort && cols.some(isSortable))
+        ? `<div class="${CSS_PREFIX}-status" role="status"></div>`
+        : ''
 
     return `<div class="${CSS_PREFIX}-wrapper" role="region" aria-label="${escapeHtml(label)}" tabindex="0">`
         + `<table ${tableAttrs.join(' ')}>`
         + caption
-        + buildHead(cols, defaultSort, reorder)
-        + buildBody(rows, cols, rowHeaderKey, opts.locale, defaultSort)
+        + buildHead(cols, defaultSort, reorder, noHeadings, noSort)
+        + buildBody(rows, cols, rowHeaderKey, opts.locale, defaultSort, !noHeadings && !noSort)
         + '</table>'
         + status
         + '</div>'
