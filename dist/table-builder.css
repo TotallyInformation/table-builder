@@ -9,9 +9,15 @@
  */
 
 /* Light theme (default) - also used when light is forced on a dark-preference system */
-.tb-wrapper,
-[data-theme='light'] .tb-wrapper,
-.tb-wrapper[data-theme='light'] {
+:root,
+[data-theme='light'] {
+    --tb-font: inherit;
+    --tb-padding: 0.5rem 0.75rem;
+    --tb-col-min-width: 0;
+    --tb-max-width: 100%;
+    --tb-width: var(--tb-max-width);
+    --tb-max-height: 80vh;
+
     color-scheme: light;
     --tbl-base-hue: var(--base-hue, 201);
     --tb-fg: hsl(var(--tbl-base-hue), 0%, 10%);
@@ -26,7 +32,7 @@
 
 /* Dark theme following the browser/OS preference */
 @media (prefers-color-scheme: dark) {
-    .tb-wrapper {
+    :root {
         color-scheme: dark;
         --tbl-base-hue: var(--base-hue, 201);
         --tb-fg: hsl(var(--tbl-base-hue), 11%, 91%);
@@ -41,8 +47,7 @@
 }
 
 /* Dark theme forced via data-theme (beats the light default and the media query) */
-[data-theme='dark'] .tb-wrapper,
-.tb-wrapper[data-theme='dark'] {
+[data-theme='dark'] {
     color-scheme: dark;
     --tbl-base-hue: var(--base-hue, 201);
     --tb-fg: hsl(var(--tbl-base-hue), 11%, 91%);
@@ -56,22 +61,15 @@
 }
 
 .tb-wrapper {
-    --tb-font: inherit;
-    --tb-padding: 0.5rem 0.75rem;
-    --tb-col-min-width: 0;
-    --tb-max-width: 100%;
-    --tb-width: var(--tb-max-width);
-    --tb-max-height: 80vh;
-
     /* Fill (up to) the parent's width; scroll within when content is wider/taller */
     position: relative;
     box-sizing: border-box;
-    /* width: auto;  */
     max-width: var(--tb-max-width);
     max-height: var(--tb-max-height);
     overflow-x: auto;
     overflow-y: auto;
     color: var(--tb-fg);
+    width: fit-content;
 
     /* Keyboard users must be able to focus and scroll the region (WCAG 2.1.1) */
     &:focus-visible {
@@ -126,6 +124,22 @@
 
     thead th[title] {
         cursor: help;
+    }
+
+    /*
+     * noHeadings option: the headings stay in the HTML for assistive technology but are
+     * visually hidden (not display: none, which would remove them from the accessibility tree).
+     */
+    &.tb-no-headings thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        border: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        clip-path: inset(50%);
     }
 
     tbody th {
