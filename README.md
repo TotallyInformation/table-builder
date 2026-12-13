@@ -247,16 +247,22 @@ const html = buildTable(rows, columns, { noHeadings: true })
 
 ### Options
 
-| Option            | Description                                                                                                         |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Option            | Description                                                                                                            |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `caption`         | Table `<caption>`. Also used as the accessible name of the scrollable region. Defaults to "Data table" for the region. |
-| `id`              | `id` attribute for the `<table>`.                                                                                   |
-| `className`       | Extra class name(s) for the `<table>`.                                                                              |
-| `rowHeaderColumn` | Key of a column whose cells are rendered as row headers (`<th scope="row">`).                                       |
+| `id`              | `id` attribute for the `<table>`.                                                                                      |
+| `classes`         | Extra class name(s) for the `<table>`. A space separated string.                                                       |
+| `style`           | CSS Style for the `<table>`. A string.                                                       |
+| `rowHeaderColumn` | Key of a column whose cells are rendered as row headers (`<th scope="row">`).                                          |
 | `locale`          | Locale (string or array) for number formatting and for the default sort of text. Defaults to the runtime's locale, i.e. the browser's locale. |
 | `reorderColumns`  | Boolean, default `false`. If `true`, column headings can be reordered by drag and drop or the arrow keys. See [Reordering columns](#reordering-columns). |
 | `noHeadings`      | Boolean, default `false`. If `true`, the column headings are not shown (they stay in the HTML, visually hidden) and there are no sort or reorder controls. See [Hiding the headings](#hiding-the-headings). |
 | `noSort`          | Boolean, default `false`. If `true`, there are no sort buttons, so the user cannot sort the table. A column's `sort` of `"asc"` or `"desc"` still sets a fixed order. See [Sorting](#sorting). |
+| `wrapper`         | An object containing the following optional entries related to the table wrapper `<div>` element.                      |
+| `wrapper.id`      | `id` attribute for the wrapper element.                                                                                |
+| `wrapper.classes` | Extra class name(s) for the wrapper. A space separated string.                                                         |
+| `wrapper.style`   | CSS Style for the wrapper. A string.                                                                                   |
+| `wrapper.attributes` | A space separated list of HTML attributes to add to the wrapper.                                                    |
 
 ### Output
 

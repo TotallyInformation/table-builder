@@ -31,8 +31,7 @@ const MAX_DP = 20
 /** Prefix used for all generated CSS classes */
 const CSS_PREFIX = 'tb'
 
-/**
- * Escape a value so it is safe to place in HTML text or a double/single quoted attribute.
+/** Escape a value so it is safe to place in HTML text or a double/single quoted attribute.
  * @param {*} value Value to escape (coerced to string)
  * @return {string} Escaped string
  */
@@ -45,8 +44,7 @@ function escapeHtml(value) {
         .replace(/'/g, '&#39;')
 }
 
-/**
- * Convert any data value into display text (unescaped).
+/** Convert any data value into display text (unescaped).
  * @param {*} value Cell value
  * @return {string} Text to display
  */
@@ -65,8 +63,7 @@ function formatValue(value) {
     return String(value)
 }
 
-/**
- * Convert a cell value to something Intl.NumberFormat can format.
+/** Convert a cell value to something Intl.NumberFormat can format.
  * @param {*} value Cell value
  * @return {number|bigint|undefined} The numeric value, or undefined if the value is not numeric
  */
@@ -83,8 +80,7 @@ function toNumeric(value) {
 /** Named character references understood by `htmlToText` */
 const NAMED_ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: '\'', nbsp: '\u00a0' }
 
-/**
- * Reduce an HTML fragment to its plain text, for sorting. Tags and comments are removed and
+/** Reduce an HTML fragment to its plain text, for sorting. Tags and comments are removed and
  * the common character references are decoded. This is deliberately simple: the browser
  * re-sorts using the real `textContent` of each cell.
  * @param {string} html HTML fragment
@@ -100,8 +96,7 @@ function htmlToText(html) {
         })
 }
 
-/**
- * Create the function that turns a column's cell value into the cell's content.
+/** Create the function that turns a column's cell value into the cell's content.
  * - Numeric columns (number, integer, decimal, currency) honour `dp` (decimal places) and
  *   `separator` (locale thousands separator). Non-numeric values in such columns are shown as-is.
  * - `before` / `after` text is added around every non-empty cell, for all column types.
@@ -154,8 +149,7 @@ function makeFormatter(col, locale) {
     }
 }
 
-/**
- * Work out the sort key of a cell (see sort.mjs).
+/** Work out the sort key of a cell (see sort.mjs).
  * Real numbers, and values in numeric columns that can be read as numbers, sort numerically.
  * Everything else sorts by its displayed text. Empty cells have a null key.
  * @param {object} col Normalised column
@@ -175,8 +169,7 @@ function sortKey(col, value, text) {
     return trimmed === '' ? null : trimmed
 }
 
-/**
- * Normalise a column's `sort` property.
+/** Normalise a column's `sort` property.
  * @param {*} value Raw property value
  * @return {'nosort'|'asc'|'desc'|''} Normalised value. '' means sortable with no default sort.
  */
@@ -185,8 +178,7 @@ function normaliseSort(value) {
     return sort === 'nosort' || sort === 'asc' || sort === 'desc' ? sort : ''
 }
 
-/**
- * Normalise a single column definition into a full column object.
+/** Normalise a single column definition into a full column object.
  * Any extra properties on an object definition are preserved so that
  * future features can be added without changing this function.
  * @param {string} key Property name the column is matched against in the data
@@ -214,8 +206,7 @@ function normaliseColumn(key, def) {
     }
 }
 
-/**
- * Work out the ordered list of columns to render.
+/** Work out the ordered list of columns to render.
  * - If a column definition object is supplied, its property order is used.
  * - Otherwise the keys of the first data row define the columns.
  * - An optional numeric `order` property on a column overrides its position.
@@ -239,8 +230,7 @@ function resolveColumns(data, columns) {
         .map((entry) => entry.col)
 }
 
-/**
- * Get a cell's raw value, using the column's `default` when the row has no value.
+/** Get a cell's raw value, using the column's `default` when the row has no value.
  * A row has no value when the property is missing, undefined or null. Empty strings,
  * 0 and false are real values and are kept.
  * @param {object} item Row object
@@ -254,8 +244,7 @@ function cellValue(item, col) {
         : value
 }
 
-/**
- * Does the column get a sort button?
+/** Does the column get a sort button?
  * @param {object} col Normalised column
  * @return {boolean} False only if the column's `sort` is "nosort"
  */
@@ -263,8 +252,7 @@ function isSortable(col) {
     return col.sort !== 'nosort'
 }
 
-/**
- * Find the default sort: the first column (in display order) whose `sort` is "asc" or "desc".
+/** Find the default sort: the first column (in display order) whose `sort` is "asc" or "desc".
  * @param {object[]} cols Ordered columns
  * @return {{column: number, direction: 'asc'|'desc'}|undefined} Default sort, if any
  */
@@ -273,8 +261,7 @@ function resolveDefaultSort(cols) {
     return column < 0 ? undefined : { column, direction: cols[column].sort }
 }
 
-/**
- * Build the class attribute fragment for a column's cells.
+/** Build the class attribute fragment for a column's cells.
  * @param {object} col Normalised column
  * @return {string} Class names (space separated, may be empty)
  */
@@ -283,8 +270,7 @@ function columnClass(col) {
     return type && type !== DEFAULT_TYPE ? `${CSS_PREFIX}-type-${type}` : ''
 }
 
-/**
- * Build an opening tag with an optional class attribute and optional extra attributes.
+/** Build an opening tag with an optional class attribute and optional extra attributes.
  * @param {string} tag Tag name and any fixed attributes
  * @param {string} cls Class names (may be empty)
  * @param {string} [extra] Extra, already escaped, attributes starting with a space
@@ -294,8 +280,7 @@ function openTag(tag, cls, extra = '') {
     return `<${tag}${cls ? ` class="${escapeHtml(cls)}"` : ''}${extra}>`
 }
 
-/**
- * Build the `<thead>` HTML.
+/** Build the `<thead>` HTML.
  * Sortable columns get a button (the standard accessible sortable-table pattern) and the
  * default-sorted column gets `aria-sort`. The sort icon is drawn by the stylesheet.
  * With `reorder`, each heading is draggable and gets a move button (a grip icon drawn by the
@@ -343,8 +328,7 @@ function buildHead(cols, defaultSort, reorder = false, plain = false, noSort = f
     return `<thead><tr>${cells.join('')}</tr></thead>`
 }
 
-/**
- * Build the `<tbody>` HTML.
+/** Build the `<tbody>` HTML.
  * If any column is sortable each row gets its original position in `data-tb-index` (so the
  * browser can restore the input order) and cells with numeric sort keys get `data-tb-sort`.
  * @param {object[]} data Input rows
@@ -394,8 +378,7 @@ function buildBody(data, cols, rowHeaderKey, locale, defaultSort, interactive = 
     return `<tbody>${rows.join('')}</tbody>`
 }
 
-/**
- * Build an HTML table from an array of objects.
+/** Build an HTML table from an array of objects.
  *
  * The returned markup is a scrollable, keyboard-focusable region wrapper
  * (`div.tb-wrapper`) containing the table, so that it meets WCAG 2.2 AA
@@ -423,7 +406,8 @@ function buildBody(data, cols, rowHeaderKey, locale, defaultSort, interactive = 
  * @param {object} [options] Optional settings
  * @param {string} [options.caption] Table caption (also used as the label of the scroll region)
  * @param {string} [options.id] id attribute for the `<table>`
- * @param {string} [options.className] Extra class name(s) for the `<table>`
+ * @param {string|Array<string>} [options.classes] Extra class name(s) for the `<table>` - space separated string or an array
+ * @param {string} [options.style] Extra CSS Style for the `<table>`
  * @param {string} [options.rowHeaderColumn] Column key whose cells become `<th scope="row">`
  * @param {string|string[]} [options.locale] Locale(s) used for number formatting and text sorting. Defaults to the
    *   runtime's (browser's) locale.
@@ -435,6 +419,11 @@ function buildBody(data, cols, rowHeaderKey, locale, defaultSort, interactive = 
    *   Default false.
  * @param {boolean} [options.noSort] If true, there are no sort buttons (so the user cannot sort the table) and
    *   no sorting markup. A column's `sort` of "asc" or "desc" still sets a fixed row order. Default false.
+ * @param {object} [wrapper] Optional wrapper element settings
+ * @param {string} [wrapper.classes] Classes to add to the wrapper (rather than the table). Space separated string
+ * @param {string} [wrapper.id] HTML ID to be added to the wrapper (rather than the table)
+ * @param {string} [wrapper.style] CSS Style to be added to the wrapper (rather than the table)
+ * @param {string} [wrapper.attributes] Space separated list of additional HTML attributes to apply to the wrapper
  * @return {string} HTML string
  */
 export function buildTable(data, columns, options = {}) {
@@ -452,8 +441,9 @@ export function buildTable(data, columns, options = {}) {
 
     const tableAttrs = []
     if (opts.id) tableAttrs.push(`id="${escapeHtml(opts.id)}"`)
-    const tableClasses = [`${CSS_PREFIX}-table`, noHeadings ? `${CSS_PREFIX}-no-headings` : '', opts.className]
-    tableAttrs.push(`class="${escapeHtml(tableClasses.filter(Boolean).join(' '))}"`)
+    if (Array.isArray(opts.classes)) opts.classes = join(opts.classes, ' ')
+    const tableClasses = `${CSS_PREFIX}-table ${noHeadings ? `${CSS_PREFIX}-no-headings` : ''} ${opts.classes}`
+    tableAttrs.push(`class="${escapeHtml(tableClasses)}"`)
 
     const caption = opts.caption ? `<caption>${escapeHtml(opts.caption)}</caption>` : ''
     const label = opts.caption ? String(opts.caption) : 'Data table'
@@ -466,7 +456,15 @@ export function buildTable(data, columns, options = {}) {
         ? `<div class="${CSS_PREFIX}-status" role="status"></div>`
         : ''
 
-    return `<div class="${CSS_PREFIX}-wrapper" role="region" aria-label="${escapeHtml(label)}" tabindex="0">`
+    let wId = ''
+    let wClasses = ''
+    let wStyle = ''
+    let wAttr = ''
+    if (options?.wrapper?.id) wId = ` id=" ${options.wrapper.id}"`
+    if (options?.wrapper?.classes) wClasses = ` ${options.wrapper.classes}`
+    if (options?.wrapper?.style) wStyle = ` class="${options.wrapper.style}"`
+    if (options?.wrapper?.attributes) wAttr = ` ${options.wrapper.attributes}`
+    return `<div${wId} class="${CSS_PREFIX}-wrapper${wClasses}"${wStyle}${wAttr} role="region" aria-label="${escapeHtml(label)}" tabindex="0">`
         + `<table ${tableAttrs.join(' ')}>`
         + caption
         + buildHead(cols, defaultSort, reorder, noHeadings, noSort)
