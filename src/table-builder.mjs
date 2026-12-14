@@ -11,8 +11,9 @@
 import { createCollator, compareSortKeys } from './sort.mjs'
 import { enableSorting } from './table-sort.mjs'
 import { enableReordering } from './table-reorder.mjs'
+import { getCssPath, addCss } from './table-css.mjs'
 
-export { enableSorting, enableReordering }
+export { enableSorting, enableReordering, getCssPath, addCss }
 
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
     enableSorting(document)
@@ -406,7 +407,7 @@ function buildBody(data, cols, rowHeaderKey, locale, defaultSort, interactive = 
  * @param {object} [options] Optional settings
  * @param {string} [options.caption] Table caption (also used as the label of the scroll region)
  * @param {string} [options.id] id attribute for the `<table>`
- * @param {string|Array<string>} [options.classes] Extra class name(s) for the `<table>` - space separated string or an array
+ * @param {string} [options.classes] Extra class name(s) for the `<table>`. Space separated string
  * @param {string} [options.style] Extra CSS Style for the `<table>`
  * @param {string} [options.rowHeaderColumn] Column key whose cells become `<th scope="row">`
  * @param {string|string[]} [options.locale] Locale(s) used for number formatting and text sorting. Defaults to the

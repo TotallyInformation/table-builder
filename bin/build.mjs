@@ -13,7 +13,7 @@
  */
 
 import { spawn } from 'node:child_process'
-import { copyFile, mkdir } from 'node:fs/promises'
+import { copyFile, mkdir, readFile } from 'node:fs/promises'
 import { watch as fsWatch, existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
@@ -91,11 +91,35 @@ function reportPlugin(name) {
 }
 
 /**
+ * Create an esbuild plugin that supplies the minified stylesheet to `src/table-css.mjs` as text.
+ * Browser bundles embed it (without the source map comment). Node.js bundles get an empty string
+ * as they have no use for it (they return the path of the CSS file instead).
+ * @param {'node'|'browser'} platform Platform being built
+ * @return {import('esbuild').Plugin} The plugin
+ */
+function cssTextPlugin(platform) {
+    return {
+        name: 'css-text',
+        setup(build) {
+            build.onLoad({ filter: /table-builder\.min\.css$/ }, async (loadArgs) => {
+                if (platform === 'node') return { contents: '', loader: 'text' }
+                const css = await readFile(loadArgs.path, 'utf8')
+                return { contents: css.replace(/\/\*# sourceMappingURL=.*?\*\//g, '').trim(), loader: 'text' }
+            })
+        },
+    }
+}
+
+/**
  * Build the esbuild options for one JavaScript bundle.
+ * `import.meta.url` is only meaningful in node.js (see `getCssPath`): CommonJS node.js bundles get an
+ * equivalent made from `__filename`, other bundles get `undefined` (avoids esbuild's empty `import.meta` warning).
  * @param {typeof jsBuilds[number]} b Bundle definition
  * @return {import('esbuild').BuildOptions} esbuild options
  */
 function jsOptions(b) {
+    const nodeCjs = b.platform === 'node' && b.format === 'cjs'
+    const nodeEsm = b.platform === 'node' && b.format === 'esm'
     return {
         entryPoints: [jsEntry],
         bundle: true,
@@ -108,7 +132,9 @@ function jsOptions(b) {
         outfile: b.outfile,
         absWorkingDir: root,
         logLevel: 'warning',
-        plugins: [reportPlugin(b.name)],
+        define: nodeEsm ? {} : { 'import.meta.url': nodeCjs ? '__tbImportMetaUrl' : 'undefined' },
+        banner: nodeCjs ? { js: 'var __tbImportMetaUrl=require("node:url").pathToFileURL(__filename).href;' } : {},
+        plugins: [cssTextPlugin(b.platform), reportPlugin(b.name)],
     }
 }
 
@@ -176,8 +202,10 @@ async function buildJs() {
  * @return {Promise<void>}
  */
 async function buildOnce() {
-    const results = await Promise.all([doJs ? buildJs() : true, doCss ? buildCss() : true])
-    if (results.includes(false)) {
+    // The browser JavaScript embeds the minified CSS, so that must exist first
+    const cssOk = doCss || (doJs && !existsSync(join(root, cssMinOut))) ? await buildCss() : true
+    const jsOk = doJs && cssOk ? await buildJs() : cssOk
+    if (!cssOk || !jsOk) {
         process.exitCode = 1
     }
 }
@@ -196,13 +224,10 @@ async function buildAndWatch() {
     let cssRunning = false
     let cssPending = false
 
-    if (doJs) {
-        for (const b of jsBuilds) {
-            const ctx = await esbuild.context(jsOptions(b))
-            contexts.push(ctx)
-            // watch() runs the initial build; errors are reported by the plugin and must not stop the watcher
-            await ctx.watch()
-        }
+    // The browser JavaScript embeds the minified CSS: build it first. esbuild watches the file, so
+    // JavaScript is rebuilt whenever the CSS is.
+    if (!doCss && doJs && !existsSync(join(root, cssMinOut))) {
+        await buildCss()
     }
 
     if (doCss) {
@@ -228,6 +253,15 @@ async function buildAndWatch() {
             clearTimeout(cssTimer)
             cssTimer = setTimeout(cssBuild, watchDelay)
         })
+    }
+
+    if (doJs) {
+        for (const b of jsBuilds) {
+            const ctx = await esbuild.context(jsOptions(b))
+            contexts.push(ctx)
+            // watch() runs the initial build; errors are reported by the plugin and must not stop the watcher
+            await ctx.watch()
+        }
     }
 
     log(`Watching ${srcDir} for changes. Press Ctrl+C to stop.`)

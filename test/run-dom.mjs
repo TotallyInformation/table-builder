@@ -453,4 +453,49 @@ check('auto: calling enableSorting again replaces the listener rather than sorti
     assert.equal(document.querySelector('thead th').getAttribute('aria-sort'), 'descending')
 })
 
+// addCss uses the global `document` when it is called. The browser bundle embeds the stylesheet.
+const cssDom = new JSDOM('<!doctype html><html><head><link rel="stylesheet" href="a.css"><style id="mine">p{}</style></head><body></body></html>')
+const browserLib = await import('../dist/browser/table-builder.min.mjs?css')
+
+/**
+ * Call a function with the global `document` set to the CSS test document.
+ * @param {function(): *} fn Function to call
+ * @return {*} The function's result
+ */
+function withCssDom(fn) {
+    globalThis.document = cssDom.window.document
+    try {
+        return fn()
+    } finally {
+        delete globalThis.document
+    }
+}
+
+/**
+ * Get the ids of the head's stylesheet elements, in order (links are shown as "link").
+ * @return {string[]} Ids
+ */
+function headSheets() {
+    return Array.from(cssDom.window.document.head.querySelectorAll('style, link')).map((el) => el.id || el.localName)
+}
+
+check('addCss: "first" adds the style element before the other stylesheets', () => {
+    const style = withCssDom(() => browserLib.addCss('first'))
+    assert.equal(style.localName, 'style')
+    assert.ok(style.textContent.includes('.tb-wrapper'), 'has the embedded CSS')
+    assert.ok(!style.textContent.includes('sourceMappingURL'))
+    assert.deepEqual(headSheets(), ['tb-styles', 'link', 'mine'])
+})
+
+check('addCss: "last" moves the existing style element to the end rather than adding another', () => {
+    const style = withCssDom(() => browserLib.addCss('last'))
+    assert.deepEqual(headSheets(), ['link', 'mine', 'tb-styles'])
+    assert.equal(cssDom.window.document.querySelectorAll('#tb-styles').length, 1)
+    assert.equal(withCssDom(() => browserLib.addCss()), style, 'defaults to "last"')
+})
+
+check('addCss: rejects an invalid position', () => {
+    assert.throws(() => withCssDom(() => browserLib.addCss('middle')), TypeError)
+})
+
 console.log(`\n${passed} DOM checks passed`)

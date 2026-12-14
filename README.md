@@ -1,6 +1,6 @@
 # table-builder
 
-Builds accessible HTML tables from an array of objects. The core module only generates an HTML string, so it works unchanged in node.js and in the browser (no DOM or node-only APIs are used).
+Builds accessible HTML tables from an array of objects. The core module only generates an HTML string, so it works unchanged in node.js and in the browser (no DOM or node-only APIs are used). Zero dependencies.
 
 - Each item in the input array becomes a `<tbody>` row, each property becomes a column.
 - Column headings go in a `<thead>`. By default they come from the properties of the first row, or you can define them (see [Columns](#columns)).
@@ -11,25 +11,17 @@ Builds accessible HTML tables from an array of objects. The core module only gen
 - In a browser, sorting and reordering work automatically as soon as the library is loaded, either with a `<script>` tag or an `import`. No set-up calls are needed.
 - A stand-alone stylesheet is included: sticky header, table width up to 100% of its parent, automatic horizontal overflow, and light/dark themes that follow the browser preference.
 
-## Install and build
+## Installing
 
-The package is built with [esbuild](https://esbuild.github.io/) (JavaScript) and [LightningCSS](https://lightningcss.dev/) (CSS). A single script, [`bin/build.mjs`](bin/build.mjs), does all of the building.
-
-```shell
-npm install
-npm run build
+```bash
+npm install @totallyinformation/table-builder
 ```
 
-| Command               | What it does                                                           |
-| --------------------- | ---------------------------------------------------------------------- |
-| `npm run build`       | Builds all JavaScript and CSS once (`node bin/build.mjs`)              |
-| `npm run build:js`    | Builds only the JavaScript (`node bin/build.mjs --js`)                 |
-| `npm run build:css`   | Builds only the CSS (`node bin/build.mjs --css`)                       |
-| `npm run watch`       | Builds, then rebuilds automatically when files in `src/` change (`node bin/build.mjs --watch`). Press Ctrl+C to stop. |
+It works in the browser and in Node.js. In either case, you can use in both ESM and CommonJS environments.
 
-The script also accepts `-w`/`--watch`, `--js`, `--css` and `-h`/`--help`. A failed build exits with a non-zero code, but in watch mode errors are reported and watching carries on.
+## Usage
 
-The output in `dist/` is:
+The `exports` map in [`package.json`](package.json) selects the right file for `import`/`require` in node.js and in bundlers that honour the `browser` condition.
 
 | File                                 | Target                                |
 | ------------------------------------ | ------------------------------------- |
@@ -42,10 +34,6 @@ The output in `dist/` is:
 | `dist/table-builder.min.css`         | Table styles, minified (browsers from early 2019) |
 
 Each JavaScript file has a matching source map (`*.min.mjs.map`, `*.min.cjs.map`) and the minified stylesheet has `dist/table-builder.min.css.map`.
-
-The `exports` map in [`package.json`](package.json) selects the right file for `import`/`require` in node.js and in bundlers that honour the `browser` condition.
-
-## Usage
 
 ### node.js (ES module)
 
@@ -312,7 +300,7 @@ All text from the data, column definitions and options is HTML-escaped, except f
 
 ## Styling
 
-Include `dist/table-builder.min.css` (or the unminified `dist/table-builder.css`). It provides:
+Include `dist/table-builder.min.css` (or the unminified `dist/table-builder.css`), or use one of the two helper functions below. It provides:
 
 - A sticky header row (the `<th>` cells in `<thead>`), or a visually hidden one for tables built with `noHeadings`.
 - Table width up to 100% of the parent, with automatic scrolling when the content is larger than the parent. Each column is no wider than its widest cell (heading, body or footing) and no wider than the table's available width, so a table with little content shrinks rather than stretching. Vertical scrolling starts at `--tb-max-height` (default `80vh`) so the sticky header is useful.
@@ -320,6 +308,33 @@ Include `dist/table-builder.min.css` (or the unminified `dist/table-builder.css`
 - Styling for the sort buttons: they look like the heading text, with the up/down icon drawn in CSS in the text colour.
 - Styling for reorderable columns: the grip icon (also drawn in CSS) and the bar that shows where a dragged column will be dropped.
 - Light and dark themes that follow the browser's `prefers-color-scheme` setting.
+
+### Getting the stylesheet into a page
+
+Two exported functions help, one for each environment. Each throws an error if called in the wrong one.
+
+- `getCssPath()` (node.js only): returns the absolute file system path of the unminified `dist/table-builder.css`, for example to serve it as a static file or copy it into your own build.
+
+    ```js
+    import { getCssPath } from '@totallyinformation/table-builder'
+    import { copyFile } from 'node:fs/promises'
+
+    await copyFile(getCssPath(), './public/table-builder.css')
+    ```
+
+- `addCss(position?)` (browser only): adds the minified stylesheet (it is built into the browser bundles) to the page as a `<style id="tb-styles">` element in the `<head>` and returns the element. `position` is `"first"` or `"last"` (default `"last"`; anything else throws a `TypeError`):
+  - `"first"`: before the page's other stylesheets (`<style>` elements and `<link rel="stylesheet">`), so the page's own CSS can override the table styles.
+  - `"last"`: at the end of the `<head>`, so the table styles override the page's other CSS.
+
+  Calling it again does not add a second element: the existing one is moved to the requested position.
+
+    ```js
+    import { addCss } from '@totallyinformation/table-builder'
+
+    addCss('first')
+    ```
+
+    With the plain script build it is `TableBuilder.addCss('first')`.
 
 ### Forcing a theme
 
@@ -355,6 +370,27 @@ The look is controlled by CSS custom properties set on `.tb-wrapper`. Override t
 | `--tb-col-min-width`  | Minimum column width (default: `0`)       |
 | `--tb-max-height`     | Maximum height before vertical scrolling  |
 
+## Building
+
+The package is built with [esbuild](https://esbuild.github.io/) (JavaScript) and [LightningCSS](https://lightningcss.dev/) (CSS). A single script, [`bin/build.mjs`](bin/build.mjs), does all of the building.
+
+```shell
+npm run build
+```
+
+| Command               | What it does                                                           |
+| --------------------- | ---------------------------------------------------------------------- |
+| `npm run build`       | Builds all JavaScript and CSS once (`node bin/build.mjs`)              |
+| `npm run build:js`    | Builds only the JavaScript (`node bin/build.mjs --js`)                 |
+| `npm run build:css`   | Builds only the CSS (`node bin/build.mjs --css`)                       |
+| `npm run watch`       | Builds, then rebuilds automatically when files in `src/` change (`node bin/build.mjs --watch`). Press Ctrl+C to stop. |
+
+The script also accepts `-w`/`--watch`, `--js`, `--css` and `-h`/`--help`. A failed build exits with a non-zero code, but in watch mode errors are reported and watching carries on.
+
+The all output is in `dist/`
+
+The browser JavaScript bundles embed the minified stylesheet (for `addCss`), so the CSS is always built before the JavaScript and the JavaScript is rebuilt whenever the CSS changes.
+
 ## Testing
 
 ```shell
@@ -382,7 +418,7 @@ Then open <http://localhost:8080/index.html>. The page renders each test data se
 | Path          | Contents                                                |
 | ------------- | ------------------------------------------------------- |
 | `bin/`        | `build.mjs`, the build script (JavaScript, CSS and watch mode) |
-| `src/`        | Source: `table-builder.mjs` (HTML generation), `table-sort.mjs` (browser sorting), `table-reorder.mjs` (browser column reordering), `sort.mjs` (shared comparison), `table-dom.mjs` (shared DOM helpers) and `table-builder.css` |
+| `src/`        | Source: `table-builder.mjs` (HTML generation), `table-sort.mjs` (browser sorting), `table-reorder.mjs` (browser column reordering), `table-css.mjs` (`getCssPath` and `addCss`), `sort.mjs` (shared comparison), `table-dom.mjs` (shared DOM helpers) and `table-builder.css` |
 | `dist/`       | Built output (generated)                                |
 | `test/`       | Node tests, JSON test data, and the browser test page   |
 | `index.html`  | The test HTML page                                      |

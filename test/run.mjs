@@ -5,7 +5,9 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { buildTable as buildEsm } from '../dist/node/table-builder.min.mjs'
+import { isAbsolute } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { buildTable as buildEsm, getCssPath as getCssPathEsm, addCss as addCssEsm } from '../dist/node/table-builder.min.mjs'
 
 const require = createRequire(import.meta.url)
 const { buildTable: buildCjs } = require('../dist/node/table-builder.min.cjs')
@@ -411,6 +413,22 @@ check('invalid input does not throw', () => {
     assert.doesNotThrow(() => buildEsm(undefined))
     assert.doesNotThrow(() => buildEsm(null, null, null))
     assert.doesNotThrow(() => buildEsm([], [], {}))
+})
+
+check('getCssPath returns the absolute path of dist/table-builder.css (ESM and CommonJS)', () => {
+    const expected = fileURLToPath(new URL('../dist/table-builder.css', import.meta.url))
+    for (const getCssPath of [getCssPathEsm, require('../dist/node/table-builder.min.cjs').getCssPath]) {
+        const file = getCssPath()
+        assert.ok(isAbsolute(file))
+        assert.equal(file, expected)
+        assert.ok(readFileSync(file, 'utf8').includes('.tb-wrapper'))
+    }
+})
+
+check('addCss needs a browser', () => {
+    assert.equal(typeof require('../dist/node/table-builder.min.cjs').addCss, 'function')
+    assert.throws(() => addCssEsm(), /only available in a browser/)
+    assert.throws(() => addCssEsm('middle'), TypeError)
 })
 
 check('enableSorting is exported and needs a DOM', () => {
