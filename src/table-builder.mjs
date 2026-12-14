@@ -419,11 +419,11 @@ function buildBody(data, cols, rowHeaderKey, locale, defaultSort, interactive = 
    *   Default false.
  * @param {boolean} [options.noSort] If true, there are no sort buttons (so the user cannot sort the table) and
    *   no sorting markup. A column's `sort` of "asc" or "desc" still sets a fixed row order. Default false.
- * @param {object} [wrapper] Optional wrapper element settings
- * @param {string} [wrapper.classes] Classes to add to the wrapper (rather than the table). Space separated string
- * @param {string} [wrapper.id] HTML ID to be added to the wrapper (rather than the table)
- * @param {string} [wrapper.style] CSS Style to be added to the wrapper (rather than the table)
- * @param {string} [wrapper.attributes] Space separated list of additional HTML attributes to apply to the wrapper
+ * @param {object} [options.wrapper] Optional wrapper element settings
+ * @param {string} [options.wrapper.classes] Classes to add to the wrapper (rather than the table). Space separated string
+ * @param {string} [options.wrapper.id] HTML ID to be added to the wrapper (rather than the table)
+ * @param {string} [options.wrapper.style] CSS Style to be added to the wrapper (rather than the table)
+ * @param {string} [options.wrapper.attributes] Space separated list of additional HTML attributes to apply to the wrapper
  * @return {string} HTML string
  */
 export function buildTable(data, columns, options = {}) {
@@ -462,7 +462,7 @@ export function buildTable(data, columns, options = {}) {
     let wAttr = ''
     if (options?.wrapper?.id) wId = ` id=" ${options.wrapper.id}"`
     if (options?.wrapper?.classes) wClasses = ` ${options.wrapper.classes}`
-    if (options?.wrapper?.style) wStyle = ` class="${options.wrapper.style}"`
+    if (options?.wrapper?.style) wStyle = ` style="${options.wrapper.style}"`
     if (options?.wrapper?.attributes) wAttr = ` ${options.wrapper.attributes}`
     return `<div${wId} class="${CSS_PREFIX}-wrapper${wClasses}"${wStyle}${wAttr} role="region" aria-label="${escapeHtml(label)}" tabindex="0">`
         + `<table ${tableAttrs.join(' ')}>`
