@@ -13,12 +13,21 @@ Builds accessible HTML tables from an array of objects. The core module only gen
 
 ## Install and build
 
-The package is built with [esbuild](https://esbuild.github.io/) (JavaScript) and [LightningCSS](https://lightningcss.dev/) (CSS).
+The package is built with [esbuild](https://esbuild.github.io/) (JavaScript) and [LightningCSS](https://lightningcss.dev/) (CSS). A single script, [`bin/build.mjs`](bin/build.mjs), does all of the building.
 
 ```shell
 npm install
 npm run build
 ```
+
+| Command               | What it does                                                           |
+| --------------------- | ---------------------------------------------------------------------- |
+| `npm run build`       | Builds all JavaScript and CSS once (`node bin/build.mjs`)              |
+| `npm run build:js`    | Builds only the JavaScript (`node bin/build.mjs --js`)                 |
+| `npm run build:css`   | Builds only the CSS (`node bin/build.mjs --css`)                       |
+| `npm run watch`       | Builds, then rebuilds automatically when files in `src/` change (`node bin/build.mjs --watch`). Press Ctrl+C to stop. |
+
+The script also accepts `-w`/`--watch`, `--js`, `--css` and `-h`/`--help`. A failed build exits with a non-zero code, but in watch mode errors are reported and watching carries on.
 
 The output in `dist/` is:
 
@@ -372,6 +381,7 @@ Then open <http://localhost:8080/index.html>. The page renders each test data se
 
 | Path          | Contents                                                |
 | ------------- | ------------------------------------------------------- |
+| `bin/`        | `build.mjs`, the build script (JavaScript, CSS and watch mode) |
 | `src/`        | Source: `table-builder.mjs` (HTML generation), `table-sort.mjs` (browser sorting), `table-reorder.mjs` (browser column reordering), `sort.mjs` (shared comparison), `table-dom.mjs` (shared DOM helpers) and `table-builder.css` |
 | `dist/`       | Built output (generated)                                |
 | `test/`       | Node tests, JSON test data, and the browser test page   |

@@ -41,16 +41,10 @@
     "node": ">=22.19"
   },
   "scripts": {
-    "build:node:esm": "esbuild src/table-builder.mjs --bundle --platform=node --target=node22.19 --format=esm --minify --sourcemap --outfile=dist/node/table-builder.min.mjs",
-    "build:node:cjs": "esbuild src/table-builder.mjs --bundle --platform=node --target=node22.19 --format=cjs --minify --sourcemap --outfile=dist/node/table-builder.min.cjs",
-    "build:browser:esm": "esbuild src/table-builder.mjs --bundle --platform=browser --target=es2019 --format=esm --minify --sourcemap --outfile=dist/browser/table-builder.min.mjs",
-    "build:browser:cjs": "esbuild src/table-builder.mjs --bundle --platform=browser --target=es2019 --format=cjs --minify --sourcemap --outfile=dist/browser/table-builder.min.cjs",
-    "build:browser:iife": "esbuild src/table-builder.mjs --bundle --platform=browser --target=es2019 --format=iife --global-name=TableBuilder --minify --sourcemap --outfile=dist/browser/table-builder.min.js",
-    "build:js": "npm run build:node:esm && npm run build:node:cjs && npm run build:browser:esm && npm run build:browser:cjs && npm run build:browser:iife",
-    "build:css:min": "lightningcss --bundle --minify --sourcemap --targets \"since 2019-02\" src/table-builder.css -o dist/table-builder.min.css",
-    "build:css:copy": "node -e \"const fs=require('fs');fs.mkdirSync('dist',{recursive:true});fs.copyFileSync('src/table-builder.css','dist/table-builder.css')\"",
-    "build:css": "npm run build:css:min && npm run build:css:copy",
-    "build": "npm run build:js && npm run build:css",
+    "build": "node bin/build.mjs",
+    "build:js": "node bin/build.mjs --js",
+    "build:css": "node bin/build.mjs --css",
+    "watch": "node bin/build.mjs --watch",
     "test:data": "node test/generate-data.mjs",
     "test": "npm run build && node test/run.mjs && node test/run-dom.mjs",
     "serve": "node test/serve.mjs"

@@ -3,7 +3,7 @@
     "description": "Columns defined as key: heading. Only listed columns are shown, in the order defined. 'notes' is in the data but not in the definition so is omitted; 'rating' is defined but missing from the data so is empty.",
     "options": {
         "caption": "Employees",
-        "className": "my-extra-class",
+        "classes": "my-extra-class",
         "rowHeaderColumn": "name"
     },
     "columns": {
