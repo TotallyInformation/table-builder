@@ -102,7 +102,8 @@ function cssTextPlugin(platform) {
         name: 'css-text',
         setup(build) {
             build.onLoad({ filter: /table-builder\.min\.css$/ }, async (loadArgs) => {
-                if (platform === 'node') return { contents: '', loader: 'text' }
+                // console.log('cssTextPlugin onLoad', loadArgs.path, platform)
+                // if (platform === 'node') return { contents: '', loader: 'text' }
                 const css = await readFile(loadArgs.path, 'utf8')
                 return { contents: css.replace(/\/\*# sourceMappingURL=.*?\*\//g, '').trim(), loader: 'text' }
             })
@@ -135,6 +136,9 @@ function jsOptions(b) {
         define: nodeEsm ? {} : { 'import.meta.url': nodeCjs ? '__tbImportMetaUrl' : 'undefined' },
         banner: nodeCjs ? { js: 'var __tbImportMetaUrl=require("node:url").pathToFileURL(__filename).href;' } : {},
         plugins: [cssTextPlugin(b.platform), reportPlugin(b.name)],
+        loader: {
+            '.css': 'text', // Allows CSS files to be imported
+        }
     }
 }
 

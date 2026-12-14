@@ -40,6 +40,16 @@ export function getCssPath() {
     return found
 }
 
+/** Get the actual CSS and return as a string
+ * @return {string} CSS styles as text
+ */
+export function getCss() {
+    if (typeof process === 'undefined') {
+        throw new Error('getCss is only available in node.js')
+    }
+    return cssText
+}
+
 /** Add the stylesheet to the page as a `<style>` element in the `<head>` (browser only).
  * Calling it again does not add a second element: the existing one is moved to the requested position.
  * @param {'first'|'last'} [position] Where to put the style element. "first" puts it before the page's other

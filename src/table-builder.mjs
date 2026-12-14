@@ -11,9 +11,9 @@
 import { createCollator, compareSortKeys } from './sort.mjs'
 import { enableSorting } from './table-sort.mjs'
 import { enableReordering } from './table-reorder.mjs'
-import { getCssPath, addCss } from './table-css.mjs'
+import { getCssPath, getCss, addCss } from './table-css.mjs'
 
-export { enableSorting, enableReordering, getCssPath, addCss }
+export { enableSorting, enableReordering, getCssPath, getCss, addCss }
 
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
     enableSorting(document)

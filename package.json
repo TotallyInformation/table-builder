@@ -1,6 +1,6 @@
 {
   "name": "@totallyinformation/table-builder",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Builds accessible HTML tables from an array of objects. The core module only generates an HTML string, so it works unchanged in node.js and in the browser (no DOM or node-only APIs are used). dependency-free",
   "keywords": [
     "table",
@@ -56,5 +56,7 @@
     "jsdom": "^31.0.1",
     "lightningcss-cli": "^1.33.0"
   },
-  "publishConfig": { "access": "public" }
+  "publishConfig": {
+    "access": "public"
+  }
 }
