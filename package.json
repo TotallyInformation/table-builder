@@ -4,6 +4,7 @@
   "description": "Builds accessible HTML tables from an array of objects. The core module only generates an HTML string, so it works unchanged in node.js and in the browser (no DOM or node-only APIs are used). dependency-free",
   "keywords": [
     "table",
+    "table-builder",
     "html",
     "javascript",
     "css",
@@ -50,7 +51,10 @@
     "test": "npm run build && node test/run.mjs && node test/run-dom.mjs",
     "serve": "node test/serve.mjs"
   },
-  "author": "Julian Knight (Totally Information)",
+  "author": {
+    "name": "Julian Knight (TotallyInformation)",
+    "url": "https://github.com/TotallyInformation"
+  },
   "license": "Apache-2.0",
   "devDependencies": {
     "esbuild": "^0.28.2",
@@ -59,5 +63,10 @@
   },
   "publishConfig": {
     "access": "public"
+  },
+  "bugs": "https://github.com/TotallyInformation/table-builder/issues",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/TotallyInformation/table-builder"
   }
 }
