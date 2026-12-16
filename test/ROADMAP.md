@@ -2,8 +2,7 @@
 
 ## Next
 
-* Nothing yet
-* If input is an object, ...
+* Nothing at present
 
 ## Maybe
 
@@ -12,6 +11,5 @@
 * Extended data formatting: ISO number formats (k, M, etc.); date, time, date/time.
 * Sub-tables. For when a cell value is an array.
 * Multi-line headings (with col-span options).
-* UIBUILDER for Node-RED integration.
 * Web component version so people don't need JavaScript knowledge. (in this package or in the Totally Information Web Components package?)
 * Edit mode.

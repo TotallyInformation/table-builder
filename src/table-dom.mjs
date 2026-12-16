@@ -24,6 +24,23 @@ export function announce(table, message) {
 }
 
 /**
+ * Call a function for every node that is added to an element or document from now on (at any depth).
+ * The calls are made in a microtask, so before the browser paints the added nodes.
+ * Does nothing where there is no `MutationObserver`.
+ * @param {Element|Document} target Element or document to watch
+ * @param {function(Node): void} callback Called with each added node
+ * @return {function(): void} Function that stops watching
+ */
+export function watchAdded(target, callback) {
+    const win = (target.ownerDocument ?? target).defaultView
+    if (!win || typeof win.MutationObserver !== 'function') return () => {}
+
+    const observer = new win.MutationObserver((records) => records.forEach((record) => record.addedNodes.forEach(callback)))
+    observer.observe(target, { childList: true, subtree: true })
+    return () => observer.disconnect()
+}
+
+/**
  * Claim an event for one listener, so that it is only handled once even when
  * several roots that contain the table have listeners (for example the automatic
  * listeners on the document plus a listener added with a different locale on a
@@ -36,6 +53,26 @@ export function claim(handled, event) {
     if (handled.has(event)) return false
     handled.add(event)
     return true
+}
+
+/** Marks a document that already has the automatic listeners. A registered symbol, so that separate copies of
+ * the library (for example the full bundle and the stand-alone client script) all see the same mark.
+ */
+const AUTO_MARK = Symbol.for('table-builder.auto')
+
+/**
+ * Switch on sorting and column reordering for a whole document, but only if no copy of the library has
+ * already done so (otherwise every click would be handled by two listeners).
+ * Does nothing when there is no `document`, so it is safe to call at import time anywhere.
+ * @param {function(Document): *} enableSorting The `enableSorting` function
+ * @param {function(Document): *} enableReordering The `enableReordering` function
+ */
+export function enableAutomatically(enableSorting, enableReordering) {
+    if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return
+    if (document[AUTO_MARK]) return
+    document[AUTO_MARK] = true
+    enableSorting(document)
+    enableReordering(document)
 }
 
 /**

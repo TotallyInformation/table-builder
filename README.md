@@ -5,7 +5,7 @@ Builds accessible HTML tables from an array of objects. The core module only gen
 - Each item in the input array becomes a `<tbody>` row, each property becomes a column.
 - Column headings go in a `<thead>`. By default they come from the properties of the first row, or you can define them (see [Columns](#columns)).
 - The generated HTML is designed to meet WCAG 2.2 AA (header scopes, caption, keyboard-focusable scroll region, escaped content). Cell content is escaped unless you opt a column in to HTML with `html` (see [HTML in cells](#html-in-cells)).
-- Every column has a sort button (an up/down icon showing ascending, descending or not sorted) unless you turn it off, and a column can be set to start sorted. See [Sorting](#sorting).
+- Every column gets a sort button (an up/down icon showing ascending, descending or not sorted) once the sorting code is loaded in the browser, unless you turn it off, and a column can be set to start sorted. Without the code the headings are plain text. See [Sorting](#sorting).
 - Optionally, columns can be reordered by drag and drop or with the keyboard. See [Reordering columns](#reordering-columns).
 - Optionally, the column headings can be hidden. See [Hiding the headings](#hiding-the-headings).
 - In a browser, sorting and reordering work automatically as soon as the library is loaded, either with a `<script>` tag or an `import`. No set-up calls are needed.
@@ -30,6 +30,7 @@ The `exports` map in [`package.json`](package.json) selects the right file for `
 | `dist/browser/table-builder.min.mjs` | Browser (ES2019), ES module, minified |
 | `dist/browser/table-builder.min.cjs` | Browser (ES2019), CommonJS, minified  |
 | `dist/browser/table-builder.min.js`  | Browser (ES2019), plain script for a `<script src>` tag (global `TableBuilder`), minified |
+| `dist/browser/table-builder-client.min.js` | Browser (ES2019), stand-alone script that only enables sorting and column reordering, for pages whose HTML is built on a server (no global), minified. See [Getting the browser script into a page](#getting-the-browser-script-into-a-page) |
 | `dist/table-builder.css`             | Table styles, unmodified copy of `src/table-builder.css` |
 | `dist/table-builder.min.css`         | Table styles, minified (browsers from early 2019) |
 
@@ -197,18 +198,20 @@ Given a row `{ sku: 'A-100', product: 'Widget', price: 2.5, qty: 15000, weight: 
 
 ### Sorting
 
-Unless a column's `sort` property is `"nosort"`, its heading contains a button that cycles the column through **ascending**, **descending** and **none**. The state is shown by an icon made of an up and a down triangle (both dim: not sorted, up triangle bright: ascending, down triangle bright: descending), and is exposed to assistive technology with `aria-sort` on the heading. Changes are also announced in a visually hidden status region. Only one column is sorted at a time.
+Unless a column's `sort` property is `"nosort"`, its heading gets a button that cycles the column through **ascending**, **descending** and **none**. The state is shown by an icon made of an up and a down triangle (both dim: not sorted, up triangle bright: ascending, down triangle bright: descending), and is exposed to assistive technology with `aria-sort` on the heading. Changes are also announced in a visually hidden status region. Only one column is sorted at a time.
+
+**The buttons only exist when the sorting code is loaded in the browser.** The HTML from `buildTable` does not contain them: a sortable heading is plain text marked `data-tb-sortable`, so a table shown without the code (for example server-rendered HTML where the script is not delivered, or JavaScript is blocked) has no buttons that do nothing. When the code runs it replaces each such heading's label with the button, for the tables already on the page and, using a mutation observer, for tables added later (the buttons appear before the browser paints). The browser bundles and the stand-alone client script (see [Getting the browser script into a page](#getting-the-browser-script-into-a-page)) both do this automatically.
 
 - **Default order**: set `sort` to `"asc"` or `"desc"` on a column and the generated rows start sorted by it (this works in node.js too, no browser needed). If several columns are set, the first one in column order is used. With no `sort` value, rows start in input order.
 - **None** restores the original input order, even when a column started sorted.
-- **Turning sorting off**: set the `noSort` option to `true` (the default is `false`) to remove all sort buttons for the whole table. The headings are plain text, the click-to-sort behaviour has nothing to attach to, and the sorting markup (`data-tb-index`, `data-tb-sort`) is left out. A column's `sort` of `"asc"` or `"desc"` still sets a fixed row order (and `aria-sort` on its heading), the user just can't change it. The `tb-status` region is only added if `reorderColumns` is on. Only the boolean `true` turns it on.
+- **Turning sorting off**: set the `noSort` option to `true` (the default is `false`) so that no column gets a sort button. The headings are plain text, are not marked `data-tb-sortable`, and the sorting markup (`data-tb-index`, `data-tb-sort`) is left out. A column's `sort` of `"asc"` or `"desc"` still sets a fixed row order (and `aria-sort` on its heading), the user just can't change it. The `tb-status` region is only added if `reorderColumns` is on. Only the boolean `true` turns it on.
 
 ```js
 const html = buildTable(rows, { name: 'Name', score: { title: 'Score', sort: 'desc' } }, { noSort: true })
 ```
 
 - **How values compare**: real numbers, and values in numeric columns that can be read as numbers, sort numerically using their real value (not the rounded text). Everything else sorts by its displayed text, ignoring case, with numbers inside text compared as numbers (`Item 2` before `Item 10`). Numbers always sort before text, and empty cells always sort last, in both directions. Rows that compare equal keep their input order.
-- **Making the buttons work**: nothing to do. Loading the library in a browser calls `enableSorting(document)` for you, which adds a single delegated click listener, so it works for every table on the page, including tables added later. Call `enableSorting(root?, options?)` yourself only to change the settings: `root` is an element or the document (default `document`) and `options.locale` sets the locale used to compare text (default: the browser's locale). A call for a `root` that already has sorting (including the automatic one on the document) replaces it. The function returns another function that removes the listener. `enableSorting` needs a DOM, it throws a `TypeError` if there isn't one. Importing the module in node.js is safe: nothing is enabled there.
+- **Making the buttons appear and work**: nothing to do. Loading the library in a browser calls `enableSorting(document)` for you, which adds the buttons and a single delegated click listener, so it works for every table on the page, including tables added later. Call `enableSorting(root?, options?)` yourself only to change the settings: `root` is an element or the document (default `document`) and `options.locale` sets the locale used to compare text (default: the browser's locale). A call for a `root` that already has sorting (including the automatic one on the document) replaces it. The function returns another function that removes the listener and stops buttons being added to new tables (buttons already added stay). `enableSorting` needs a DOM, it throws a `TypeError` if there isn't one. Importing the module in node.js is safe: nothing is enabled there.
 
 ```js
 const stop = enableSorting(document.getElementById('people'), { locale: 'en-GB' })
@@ -223,11 +226,12 @@ Set the `reorderColumns` option to `true` (the default is `false`) to let users 
 const html = buildTable(rows, columns, { reorderColumns: true })
 ```
 
+- **Only with the code loaded**: like the sort buttons, the move buttons and `draggable="true"` are not in the HTML from `buildTable`. The headings are only marked `data-tb-reorderable`, and the reordering code adds the buttons (and makes the headings draggable) when it runs in the browser. A table shown without the code has plain headings and no controls that do nothing. This works for tables already on the page and, using a mutation observer, for tables added later.
 - **Drag and drop**: every column heading becomes draggable. Drop it on the half of another heading where it should go: the left half (the half at the start of the row) puts it before that column, the other half puts it after. A bar on the heading shows the position while dragging.
 - **Keyboard**: each heading gets a grip button (the dotted icon). With the button focused, the left and right arrow keys move the column one place (the keys are swapped for right-to-left text) and focus stays on the button. Modified keys such as Alt+Left are ignored so they don't clash with browser shortcuts. This is the alternative to dragging that WCAG 2.2 requires, and it is the only way to reorder on touch devices, where browsers don't support HTML drag and drop.
 - **Announcements**: each move is announced in the status region (for example "Moved Team to position 3 of 5"), as is trying to move past either end.
 - **What moves**: the heading and the column's cell in every row. The order is only changed in the page: it is not remembered, and the `data`, `columns` and `order` are not changed. Sorting keeps working on the moved columns and the sorted column keeps its `aria-sort`.
-- **Setup**: nothing to do. Like sorting, loading the library in a browser calls `enableReordering(document)` for you. It uses delegated listeners, so it works for tables added later. Only tables built with `reorderColumns` react. You can call `enableReordering(root?)` yourself to limit it to part of the page or to get the function that removes the listeners (a call for a `root` that already has it replaces the earlier one). It throws a `TypeError` if there is no DOM, but importing the module in node.js is safe.
+- **Setup**: nothing to do. Like sorting, loading the library in a browser calls `enableReordering(document)` for you. It adds the buttons and uses delegated listeners, so it works for tables added later. Only tables built with `reorderColumns` react. You can call `enableReordering(root?)` yourself to limit it to part of the page or to get the function that removes the listeners and stops buttons being added to new tables (a call for a `root` that already has it replaces the earlier one). It throws a `TypeError` if there is no DOM, but importing the module in node.js is safe.
 
 ### Hiding the headings
 
@@ -270,11 +274,8 @@ The result is a single string:
     <table id="…" class="tb-table …">
         <caption>…</caption>
         <thead><tr>
-            <th scope="col" aria-sort="ascending…">
-                <button type="button" class="tb-sort">
-                    <span class="tb-sort-label">Heading</span>
-                    <span class="tb-sort-icon" aria-hidden="true"></span>
-                </button>
+            <th scope="col" aria-sort="ascending…" data-tb-sortable>
+                <span class="tb-label">Heading</span>
             </th>…
         </tr></thead>
         <tbody><tr data-tb-index="0"><td data-tb-sort="12.5">…</td>…</tr>…</tbody>
@@ -285,11 +286,13 @@ The result is a single string:
 
 (Whitespace added here for readability, the real output has none.) The wrapper is the horizontal/vertical scroll container. It is focusable so keyboard users can scroll it, and labelled so that screen readers can announce it.
 
-The sorting markup is only present if at least one column is sortable and the `noSort` option is not set: the sort button (inside the heading), `aria-sort` on the column the rows start sorted by, `data-tb-index` (the row's original position) on each row, `data-tb-sort` (the numeric value to sort by) on cells with numeric values, and the `tb-status` live region. A column set to `"nosort"` has a plain text heading and no `data-tb-sort` values.
+The sorting markup is only present if at least one column is sortable and the `noSort` option is not set: `data-tb-sortable` on each sortable heading with its text in `<span class="tb-label">`, `aria-sort` on the column the rows start sorted by, `data-tb-index` (the row's original position) on each row, `data-tb-sort` (the numeric value to sort by) on cells with numeric values, and the `tb-status` live region. A column set to `"nosort"` has a plain text heading and no `data-tb-sort` values.
 
-With `reorderColumns`, each heading also gets `draggable="true"` and its content is wrapped as `<div class="tb-head"><button type="button" class="tb-move" aria-label="Move column …" aria-keyshortcuts="ArrowLeft ArrowRight"></button>` followed by the sort button (or, for a `"nosort"` column, `<span class="tb-label">`) and `</div>`. The `tb-status` region is added even if no column is sortable.
+The sort button is not part of the HTML. When the sorting code runs in the browser it replaces each sortable heading's label with `<button type="button" class="tb-sort"><span class="tb-sort-label">Heading</span><span class="tb-sort-icon" aria-hidden="true"></span></button>`. See [Sorting](#sorting).
 
-With `noSort`, headings are plain text (`<th scope="col">Heading</th>`, or a `<span class="tb-label">` inside the `tb-head` wrapper with `reorderColumns`) and only `aria-sort` for a fixed `sort` remains.
+With `reorderColumns`, each heading is also marked `data-tb-reorderable` and its text is in `<span class="tb-label">`. The move button is not part of the HTML. When the reordering code runs in the browser it sets `draggable="true"` on the heading and wraps its content as `<div class="tb-head"><button type="button" class="tb-move" aria-label="Move column …" aria-keyshortcuts="ArrowLeft ArrowRight"></button>` followed by the existing content (the label, or the sort button in a sortable column) and `</div>`. See [Reordering columns](#reordering-columns). The `tb-status` region is added even if no column is sortable.
+
+With `noSort`, headings are plain text (`<th scope="col">Heading</th>`, or a `<span class="tb-label">` with `reorderColumns`) and only `aria-sort` for a fixed `sort` remains.
 
 With `noHeadings`, the `<table>` has the extra class `tb-no-headings` and each heading is plain text only (`<th scope="col">Heading</th>`), with none of the sort or reorder markup described above.
 
@@ -311,7 +314,7 @@ Include `dist/table-builder.min.css` (or the unminified `dist/table-builder.css`
 
 ### Getting the stylesheet into a page
 
-Two exported functions help, one for each environment. Each throws an error if called in the wrong one.
+Three exported functions help, Two for node.js and one for the browser. Each throws an error if called in the wrong one.
 
 - `getCssPath()` (node.js only): returns the absolute file system path of the unminified `dist/table-builder.css`, for example to serve it as a static file or copy it into your own build.
 
@@ -320,6 +323,14 @@ Two exported functions help, one for each environment. Each throws an error if c
     import { copyFile } from 'node:fs/promises'
 
     await copyFile(getCssPath(), './public/table-builder.css')
+    ```
+
+- `getCss()` (node.js only): returns the styles from the stylesheet as text. You can then use these as desired, avoids having to phyisically copy the .css file.
+
+    ```js
+    import { getCss } from '@totallyinformation/table-builder'
+    
+    console.log('CSS: ', getCss())
     ```
 
 - `addCss(position?)` (browser only): adds the minified stylesheet (it is built into the browser bundles) to the page as a `<style id="tb-styles">` element in the `<head>` and returns the element. `position` is `"first"` or `"last"` (default `"last"`; anything else throws a `TypeError`):
@@ -370,6 +381,33 @@ The look is controlled by CSS custom properties set on `.tb-wrapper`. Override t
 | `--tb-col-min-width`  | Minimum column width (default: `0`)       |
 | `--tb-max-height`     | Maximum height before vertical scrolling  |
 
+## Getting the browser script into a page
+
+Sorting and column reordering need a small script in the browser. If the HTML is built in the browser, the normal browser bundles already include it. If the HTML is built on a server, the page needs only the stand-alone client script, `dist/browser/table-builder-client.min.js`. It does not contain `buildTable` or the stylesheet, has no exports and creates no global variable. Two exported functions deliver it, both node.js only (each throws an error if called anywhere else):
+
+- `getJsPath()`: returns the absolute file system path of the client script, for example to serve it as a static file or copy it into your own build.
+
+    ```js
+    import { getJsPath } from '@totallyinformation/table-builder'
+    import { copyFile } from 'node:fs/promises'
+
+    await copyFile(getJsPath(), './public/table-builder-client.min.js')
+    ```
+
+    Then use `<script src="/table-builder-client.min.js" defer></script>` in the page.
+
+- `getJs()`: returns the client script as text (minified, ES2019, no source map comment) so that a server can insert it into the page without a file.
+
+    ```js
+    import { getJs } from '@totallyinformation/table-builder'
+
+    const page = `<script>${getJs()}</script>`
+    ```
+
+    A strict Content Security Policy needs a nonce or hash for inline scripts, in which case use `getJsPath()` and a `<script src>` instead, or add the nonce yourself: `<script nonce="${nonce}">${getJs()}</script>`.
+
+The script switches sorting and reordering on for the whole document, so it can go anywhere in the page and works for tables that are added later. Loading it more than once, or together with the full bundle, is safe: the document is marked once the listeners are on, so a second copy does nothing. The same file is also available as `@totallyinformation/table-builder/table-builder-client.min.js`. Remember to also deliver the stylesheet (see [Getting the stylesheet into a page](#getting-the-stylesheet-into-a-page)).
+
 ## Building
 
 The package is built with [esbuild](https://esbuild.github.io/) (JavaScript) and [LightningCSS](https://lightningcss.dev/) (CSS). A single script, [`bin/build.mjs`](bin/build.mjs), does all of the building.
@@ -390,6 +428,8 @@ The script also accepts `-w`/`--watch`, `--js`, `--css` and `-h`/`--help`. A fai
 The all output is in `dist/`
 
 The browser JavaScript bundles embed the minified stylesheet (for `addCss`), so the CSS is always built before the JavaScript and the JavaScript is rebuilt whenever the CSS changes.
+
+The stand-alone client script (`dist/browser/table-builder-client.min.js`, from `src/table-client.mjs`) is built before the other JavaScript, because the node.js bundles embed its text for `getJs`. In watch mode they are rebuilt whenever it changes.
 
 ## Testing
 
@@ -418,7 +458,7 @@ Then open <http://localhost:8080/index.html>. The page renders each test data se
 | Path          | Contents                                                |
 | ------------- | ------------------------------------------------------- |
 | `bin/`        | `build.mjs`, the build script (JavaScript, CSS and watch mode) |
-| `src/`        | Source: `table-builder.mjs` (HTML generation), `table-sort.mjs` (browser sorting), `table-reorder.mjs` (browser column reordering), `table-css.mjs` (`getCssPath` and `addCss`), `sort.mjs` (shared comparison), `table-dom.mjs` (shared DOM helpers) and `table-builder.css` |
+| `src/`        | Source: `table-builder.mjs` (HTML generation), `table-sort.mjs` (browser sorting), `table-reorder.mjs` (browser column reordering), `table-client.mjs` (entry point of the stand-alone browser script), `table-css.mjs` (`getCssPath`, `getCss` and `addCss`), `table-js.mjs` (`getJsPath` and `getJs`), `sort.mjs` (shared comparison), `table-dom.mjs` (shared DOM helpers) and `table-builder.css` |
 | `dist/`       | Built output (generated)                                |
 | `test/`       | Node tests, JSON test data, and the browser test page   |
 | `index.html`  | The test HTML page                                      |

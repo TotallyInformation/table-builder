@@ -6,10 +6,14 @@
  * keyboard (left/right arrow keys while the heading's move button has focus), so
  * the feature does not depend on a pointer (WCAG 2.2 SC 2.5.7).
  *
+ * `buildTable` does not put the move buttons in the HTML: reorderable headings are only marked
+ * `data-tb-reorderable`. The move button, and `draggable="true"`, are added here, so a table shown
+ * without this code has no controls that do nothing.
+ *
  * This needs a DOM. It does nothing at import time (the entry point enables it on the
  * document when there is one), so importing the module in node.js is safe.
  */
-import { announce, claim, listenerTarget } from './table-dom.mjs'
+import { announce, claim, listenerTarget, watchAdded } from './table-dom.mjs'
 
 /** Function that removes the reorder listeners, for each element or document that has them */
 const active = new WeakMap()
@@ -20,8 +24,47 @@ const handled = new WeakSet()
 /** Selector for the keyboard/handle button inside a draggable heading */
 const MOVE_BUTTON = 'button.tb-move'
 
+/** Selector for the headings that `buildTable` marked as reorderable */
+const REORDERABLE_HEADING = 'thead th[data-tb-reorderable]'
+
 /** Classes that mark the drop position while dragging */
 const DROP_CLASSES = ['tb-drop-before', 'tb-drop-after']
+
+/**
+ * Make a reorderable heading draggable and give it its move button: the heading's content is
+ * wrapped as `<div class="tb-head"><button type="button" class="tb-move" …></button>content</div>`.
+ * Does nothing if the heading already has its move button.
+ * @param {Element} th A `th[data-tb-reorderable]`
+ */
+function addMoveButton(th) {
+    if (th.querySelector(MOVE_BUTTON)) return
+
+    const doc = th.ownerDocument
+    const title = titleOf(th)
+
+    const button = doc.createElement('button')
+    button.type = 'button'
+    button.className = 'tb-move'
+    button.setAttribute('aria-label', `Move column ${title}. The left and right arrow keys move it.`)
+    button.setAttribute('aria-keyshortcuts', 'ArrowLeft ArrowRight')
+
+    const head = doc.createElement('div')
+    head.className = 'tb-head'
+    head.append(button, ...th.childNodes)
+
+    th.setAttribute('draggable', 'true')
+    th.append(head)
+}
+
+/**
+ * Add the move buttons to the reorderable headings in a node that has been added to the page.
+ * @param {Node} node Added node
+ */
+function addMoveButtonsIn(node) {
+    if (node.nodeType !== 1) return
+    if (node.matches(REORDERABLE_HEADING)) addMoveButton(node)
+    node.querySelectorAll(REORDERABLE_HEADING).forEach(addMoveButton)
+}
 
 /**
  * Find the draggable column heading that an event target is in.
@@ -99,8 +142,9 @@ function dropTarget(th, clientX, from) {
 
 /**
  * Make the column headings of every table built with `reorderColumns` inside `root` draggable,
- * and their move buttons respond to the left/right arrow keys.
- * Uses delegated listeners, so tables added to `root` later also work.
+ * add their move buttons, and make the buttons respond to the left/right arrow keys.
+ * Uses delegated listeners and a mutation observer, so tables added to `root` later also work
+ * (the buttons for those appear in the next microtask, before the browser paints).
  * Importing the library in a browser already does this for the whole document, so calling this is
  * not normally needed. Calling it again for the same `root` replaces the earlier listeners.
  * Browser only: needs a DOM.
@@ -211,8 +255,12 @@ export function enableReordering(root) {
 
     for (const [name, listener] of Object.entries(listeners)) target.addEventListener(name, listener)
 
+    target.querySelectorAll(REORDERABLE_HEADING).forEach(addMoveButton)
+    const unwatch = watchAdded(target, addMoveButtonsIn)
+
     const stop = () => {
         for (const [name, listener] of Object.entries(listeners)) target.removeEventListener(name, listener)
+        unwatch()
         finish()
         if (active.get(target) === stop) active.delete(target)
     }

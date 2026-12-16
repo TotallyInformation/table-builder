@@ -8,7 +8,14 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { isAbsolute } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { buildTable as buildEsm, getCssPath as getCssPathEsm, addCss as addCssEsm, getCss as getCssEsm } from '../dist/node/table-builder.min.mjs'
+import {
+    buildTable as buildEsm,
+    getCssPath as getCssPathEsm,
+    addCss as addCssEsm,
+    getCss as getCssEsm,
+    getJs as getJsEsm,
+    getJsPath as getJsPathEsm,
+} from '../dist/node/table-builder.min.mjs'
 
 const require = createRequire(import.meta.url)
 const { buildTable: buildCjs } = require('../dist/node/table-builder.min.cjs')
@@ -198,31 +205,33 @@ check('defaults: falsy defaults, null/undefined defaults, non-object rows, escap
 
 check('reorder: markup is only added when reorderColumns is true', () => {
     const { html } = cases['reorder.json']
-    assert.equal(count(html, 'draggable="true"'), 5)
-    assert.equal(count(html, 'class="tb-move"'), 5)
-    assert.equal(count(html, 'class="tb-head"'), 5)
-    assert.equal(count(html, 'aria-keyshortcuts="ArrowLeft ArrowRight"'), 5)
-    assert.equal(count(html, 'class="tb-sort"'), 4, 'sort buttons are kept')
+    assert.equal(count(html, 'data-tb-reorderable'), 5, 'every heading is marked')
+    assert.ok(!html.includes('draggable'), 'draggable is added by the browser code')
+    assert.ok(!html.includes('tb-move'), 'move buttons are added by the browser code')
+    assert.ok(!html.includes('tb-head'), 'the move button wrapper is added by the browser code')
+    assert.ok(!html.includes('aria-keyshortcuts'))
+    assert.ok(!html.includes('<button'), 'no buttons without the browser code')
+    assert.equal(count(html, 'data-tb-sortable'), 4, 'sortable columns are marked')
+    assert.ok(!html.includes('tb-sort"'), 'sort buttons are added by the browser code, not the HTML')
     assert.ok(html.includes('<span class="tb-label">Notes &lt;&amp; more&gt;</span>'), 'nosort heading keeps a label')
-    assert.ok(html.includes('aria-label="Move column Notes &lt;&amp; more&gt;. The left and right arrow keys move it."'), 'title is escaped')
+    assert.ok(html.includes('<th scope="col" data-tb-reorderable><span class="tb-label">Notes &lt;&amp; more&gt;</span></th>'), 'nosort heading is reorderable but not sortable, title is escaped')
     assert.deepEqual(headings(html), ['Name', 'Team', 'Age', 'City', 'Notes &lt;&amp; more&gt;'])
 
     for (const [file, other] of Object.entries(cases)) {
         if (file === 'reorder.json' || file === 'no-sort.json') continue
-        assert.ok(!other.html.includes('draggable'), `${file}: no draggable headings`)
-        assert.ok(!other.html.includes('tb-move'), `${file}: no move buttons`)
+        assert.ok(!other.html.includes('data-tb-reorderable'), `${file}: no reorderable headings`)
     }
     const off = buildEsm([{ a: 1 }], { a: 'A' }, { reorderColumns: false })
-    assert.ok(!off.includes('draggable'))
+    assert.ok(!off.includes('data-tb-reorderable'))
     const loose = buildEsm([{ a: 1 }], { a: 'A' }, { reorderColumns: 'true' })
-    assert.ok(!loose.includes('draggable'), 'only the boolean true turns it on')
+    assert.ok(!loose.includes('data-tb-reorderable'), 'only the boolean true turns it on')
 })
 
 check('reorder: status region exists even when no column is sortable', () => {
     const html = buildEsm([{ a: 1 }], { a: { title: 'A', sort: 'nosort' } }, { reorderColumns: true })
     assert.ok(html.endsWith('<div class="tb-status" role="status"></div></div>'))
     assert.ok(html.includes('<span class="tb-label">A</span>'))
-    assert.ok(!html.includes('class="tb-sort"'))
+    assert.ok(!html.includes('data-tb-sortable'))
 })
 
 check('reorder: output order and sorting are not changed by the option', () => {
@@ -246,22 +255,22 @@ check('noHeadings: headings stay in the HTML as plain text, hidden by a class, w
 check('noHeadings: reorderColumns is ignored, and only the boolean true turns it on', () => {
     const data = [{ a: 1 }]
     const both = buildEsm(data, { a: 'A' }, { noHeadings: true, reorderColumns: true })
-    assert.ok(!both.includes('draggable'))
-    assert.ok(!both.includes('tb-move'))
+    assert.ok(!both.includes('data-tb-reorderable'))
     assert.ok(!both.includes('tb-status'))
     assert.ok(both.includes('tb-no-headings'))
     for (const value of [false, 'true', 1, undefined]) {
         const html = buildEsm(data, { a: 'A' }, { noHeadings: value })
         assert.ok(!html.includes('tb-no-headings'), String(value))
-        assert.ok(html.includes('class="tb-sort"'), String(value))
+        assert.ok(html.includes('data-tb-sortable'), String(value))
     }
 })
 
 check('noSort: headings are plain, no sort markup, but the fixed sort still orders the rows', () => {
     const { html } = cases['no-sort.json']
     assert.ok(!html.includes('tb-sort'), 'no sort buttons or icons')
-    assert.ok(!html.includes('data-tb-'), 'no sort data')
-    assert.ok(html.includes('tb-move'), 'reordering still works')
+    assert.ok(!html.includes('data-tb-sort'), 'no sort data')
+    assert.ok(!html.includes('data-tb-index'), 'no row index')
+    assert.ok(html.includes('data-tb-reorderable'), 'reordering still works')
     assert.ok(html.includes('<span class="tb-label">Name</span>'), 'plain label in the reorder heading')
     assert.ok(html.includes('tb-status'), 'status region kept for reordering')
     assert.match(html, /aria-sort="descending"/, 'fixed sort is still shown')
@@ -277,7 +286,7 @@ check('noSort: without reorder there is no status region, and only the boolean t
     assert.ok(!html.includes('tb-status'))
     assert.deepEqual(bodyRows(html), [['1'], ['2']])
     for (const value of [false, 'true', 1, undefined]) {
-        assert.ok(buildEsm(data, columns, { noSort: value }).includes('class="tb-sort"'), String(value))
+        assert.ok(buildEsm(data, columns, { noSort: value }).includes('data-tb-sortable'), String(value))
     }
 })
 
@@ -322,21 +331,22 @@ check('html: sort keys come from the text, with tags removed and entities decode
     assert.deepEqual(rows, ['&lt;c&gt; &amp; &#100; &#x65;', '<i>a</i>', '<b>b</b>', '<!-- hidden -->z'])
 })
 
-check('sorting: every column has a sort button except nosort ones', () => {
+check('sorting: every column is marked sortable except nosort ones, and the HTML has no sort buttons', () => {
     const { html } = cases['sorting.json']
     assert.deepEqual(headings(html), ['Name', 'Score', 'Joined', 'Level', 'Notes'])
-    assert.equal(count(html, 'class="tb-sort"'), 4)
-    assert.equal(count(html, 'class="tb-sort-icon" aria-hidden="true"'), 4)
-    assert.equal(count(html, 'type="button" class="tb-sort"'), 4)
+    assert.equal(count(html, 'data-tb-sortable'), 4)
+    assert.equal(count(html, '<span class="tb-label">'), 4, 'each sortable heading has a plain label for the browser code to replace')
+    assert.ok(!html.includes('<button'), 'no buttons without the browser code')
+    assert.ok(!html.includes('tb-sort"') && !html.includes('tb-sort-'), 'no sort button markup')
     assert.ok(html.includes('>Notes</th>'), 'nosort heading is plain text')
-    assert.ok(html.includes('<span class="tb-sort-label">Name</span>'))
+    assert.ok(html.includes('<span class="tb-label">Name</span>'))
     assert.ok(html.endsWith('<div class="tb-status" role="status"></div></div>'), 'live region present')
 })
 
 check('sorting: default sort comes from the first asc/desc column', () => {
     const { html } = cases['sorting.json']
     assert.equal(count(html, 'aria-sort='), 1, 'only one column is marked as sorted')
-    assert.match(html, /<th scope="col" class="tb-type-number" title="[^"]*" aria-sort="descending">/)
+    assert.match(html, /<th scope="col" class="tb-type-number" title="[^"]*" aria-sort="descending" data-tb-sortable>/)
     const names = bodyRows(html).map((cells) => cells[0])
     // Score desc: numbers (ties keep input order), then text, then empty
     assert.deepEqual(names, ['Item 2', 'Item 3', 'Item 5', 'Item 10', 'Item 20', 'Item 7', 'item 1'])
@@ -374,7 +384,7 @@ check('sorting: unknown sort values mean sortable with no default; nosort everyw
     const data = [{ n: 2 }, { n: 1 }]
     const plain = buildEsm(data, { n: { sort: 'sideways' } })
     assert.deepEqual(bodyRows(plain).map((r) => r[0]), ['2', '1'])
-    assert.ok(plain.includes('class="tb-sort"'))
+    assert.ok(plain.includes('data-tb-sortable'))
     assert.ok(!plain.includes('aria-sort'))
 
     const off = buildEsm(data, { n: { sort: 'nosort' } })
@@ -395,7 +405,7 @@ check('escaping: no raw HTML from data reaches the output', () => {
     assert.ok(html.includes('&quot;a&quot;:1'), 'objects are JSON stringified')
     assert.ok(html.includes('class="tb-type-number"'), 'odd type names are sanitised')
     assert.equal(count(html, '<tr'), 1 + 5, 'non-object rows still produce a row')
-    assert.ok(html.includes('<span class="tb-sort-label">&lt;b&gt;Text&lt;/b&gt; &amp; more</span>'), 'headings are escaped')
+    assert.ok(html.includes('<span class="tb-label">&lt;b&gt;Text&lt;/b&gt; &amp; more</span>'), 'headings are escaped')
 })
 
 check('empty: headings still rendered with empty body', () => {
@@ -437,6 +447,32 @@ check('getCss returns the contents of the CSS file as a string', async () => {
     assert.equal(typeof actual, 'string')
     assert.ok(actual.length > 0, 'CSS should not be empty')
     assert.equal(actual, expected)
+})
+
+check('getJsPath returns the absolute path of the client script (ESM and CommonJS)', () => {
+    const expected = fileURLToPath(new URL('../dist/browser/table-builder-client.min.js', import.meta.url))
+    for (const getJsPath of [getJsPathEsm, require('../dist/node/table-builder.min.cjs').getJsPath]) {
+        const file = getJsPath()
+        assert.ok(isAbsolute(file))
+        assert.equal(file, expected)
+        assert.ok(readFileSync(file, 'utf8').length > 0)
+    }
+})
+
+check('getJs returns the client script as text (ESM and CommonJS)', () => {
+    const file = fileURLToPath(new URL('../dist/browser/table-builder-client.min.js', import.meta.url))
+    const expected = readFileSync(file, 'utf8')
+        .replace(/^\/\/# sourceMappingURL=.*$/gm, '')
+        .trim()
+    assert.ok(expected.length > 0, 'client script on disk should not be empty')
+    for (const getJs of [getJsEsm, require('../dist/node/table-builder.min.cjs').getJs]) {
+        const actual = getJs()
+        assert.equal(typeof actual, 'string')
+        assert.equal(actual, expected)
+        assert.ok(!actual.includes('sourceMappingURL'))
+        assert.ok(actual.includes('aria-sort'), 'contains the sorting code')
+        assert.ok(!actual.includes('tb-styles'), 'does not contain the stylesheet code')
+    }
 })
 
 check('addCss needs a browser', () => {

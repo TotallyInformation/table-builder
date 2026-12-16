@@ -5,12 +5,14 @@ This file provides guidance to agents when working with code in this repository.
 ## Project
 
 - Module that creates HTML tables from input data. Must work in both node.js and the browser (no node-only or DOM-only APIs in core code). The only DOM code is the browser-side `enableSorting` in `src/table-sort.mjs` and `enableReordering` in `src/table-reorder.mjs` (with helpers in `src/table-dom.mjs`). They do nothing at import time themselves; the entry point `src/table-builder.mjs` enables both on `document` automatically when a global `document` exists (browser only), so users need no set-up calls. The `enable*` functions stay exported and are idempotent per root, and importing the bundle in node.js stays safe. A browser `<script src>` build (`dist/browser/table-builder.min.js`, global `TableBuilder`) is also produced.
+- For server-rendered pages there is a separate stand-alone browser script, `dist/browser/table-builder-client.min.js` (entry `src/table-client.mjs`: only sorting and reordering, no exports, no global). Its text is embedded in the node.js bundles and delivered by `getJs()` (node only), its path by `getJsPath()`, both in `src/table-js.mjs` (like `getCss`/`getCssPath`). It is built before the other JavaScript. The automatic enabling goes through `enableAutomatically` in `src/table-dom.mjs`, which marks the document so that several copies of the library never double-handle events.
+- `buildTable` never puts sort or move buttons in the HTML (a button that does nothing without the script is misleading). Sortable headings are plain text marked `data-tb-sortable` with the label in `<span class="tb-label">`; `enableSorting` in `src/table-sort.mjs` swaps each label for the `button.tb-sort`. With `reorderColumns` headings are marked `data-tb-reorderable`; `enableReordering` in `src/table-reorder.mjs` sets `draggable="true"` and wraps the content with the `button.tb-move` in `div.tb-head`. Both handle existing tables and tables added later via a `MutationObserver` (`watchAdded` in `src/table-dom.mjs`), so tests that add tables must `await` a tick.
 - Input: array of objects. Each array item is a `<tbody>` row; each object property is a column.
 - The first row of the input defines the column headers, which go in `<thead>`.
 - Optional 2nd input object defines columns: each property is a column, in the order defined, and main-data entries are matched against these keys. A property value is either:
   - a string: used as the column heading, or
   - an object: `title` (heading), `description` (added to the heading's HTML `title` attribute), `type` (expected data type, defaults to `"any"`). An optional property should allow for overriding column order. More properties are likely to be added later, so keep the handling extensible.
-- Generated HTML should meet latest WAI AA standards.
+- Generated HTML should meet latest WCAG AA standards.
 - A stand-alone CSS file should be included for table formatting.
   - The `<thead>` section should be sticky.
   - The width of the table should be up to 100% of the parent element. x-overflow should be automatic.

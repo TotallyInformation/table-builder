@@ -11,14 +11,13 @@
 import { createCollator, compareSortKeys } from './sort.mjs'
 import { enableSorting } from './table-sort.mjs'
 import { enableReordering } from './table-reorder.mjs'
+import { enableAutomatically } from './table-dom.mjs'
 import { getCssPath, getCss, addCss } from './table-css.mjs'
+import { getJs, getJsPath } from './table-js.mjs'
 
-export { enableSorting, enableReordering, getCssPath, getCss, addCss }
+export { enableSorting, enableReordering, getCssPath, getCss, addCss, getJs, getJsPath }
 
-if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
-    enableSorting(document)
-    enableReordering(document)
-}
+enableAutomatically(enableSorting, enableReordering)
 
 /** Default column type when none is given */
 const DEFAULT_TYPE = 'any'
@@ -282,13 +281,17 @@ function openTag(tag, cls, extra = '') {
 }
 
 /** Build the `<thead>` HTML.
- * Sortable columns get a button (the standard accessible sortable-table pattern) and the
- * default-sorted column gets `aria-sort`. The sort icon is drawn by the stylesheet.
- * With `reorder`, each heading is draggable and gets a move button (a grip icon drawn by the
- * stylesheet) that moves the column with the left/right arrow keys, see table-reorder.mjs.
+ * Sortable columns are marked with `data-tb-sortable` and their label is wrapped in
+ * `<span class="tb-label">`. The HTML has no sort buttons: when the sorting code is loaded in the
+ * browser it replaces each label with a button (the standard accessible sortable-table pattern, see
+ * table-sort.mjs), so without the code the headings are plain text rather than buttons that do
+ * nothing. The default-sorted column gets `aria-sort`. The sort icon is drawn by the stylesheet.
+ * With `reorder`, each heading is marked `data-tb-reorderable`. Like the sort buttons, the move
+ * button (a grip icon drawn by the stylesheet, which moves the column with the left/right arrow
+ * keys) and `draggable="true"` are added by the browser code, see table-reorder.mjs.
  * With `plain` the headings are plain text only (no sort or move buttons): used when the headings
  * are visually hidden, as controls the user cannot see must not be focusable.
- * With `noSort` no column gets a sort button (a default sort still sets `aria-sort`).
+ * With `noSort` no column is sortable (a default sort still sets `aria-sort`).
  * @param {object[]} cols Ordered columns
  * @param {{column: number, direction: string}} [defaultSort] Default sort
  * @param {boolean} [reorder] True if columns can be reordered
@@ -306,22 +309,13 @@ function buildHead(cols, defaultSort, reorder = false, plain = false, noSort = f
             attrs.push(`aria-sort="${defaultSort.direction === 'asc' ? 'ascending' : 'descending'}"`)
         }
 
-        const label = escapeHtml(col.title)
-        const sortButton = `<button type="button" class="${CSS_PREFIX}-sort"><span class="${CSS_PREFIX}-sort-label">${label}</span>`
-            + `<span class="${CSS_PREFIX}-sort-icon" aria-hidden="true"></span></button>`
+        const sortable = !plain && !noSort && isSortable(col)
+        if (sortable) attrs.push('data-tb-sortable')
+        const reorderable = !plain && reorder
+        if (reorderable) attrs.push('data-tb-reorderable')
 
-        let content
-        if (plain) {
-            content = label
-        } else if (reorder) {
-            attrs.push('draggable="true"')
-            const moveLabel = escapeHtml(`Move column ${col.title}. The left and right arrow keys move it.`)
-            const moveButton = `<button type="button" class="${CSS_PREFIX}-move" aria-label="${moveLabel}" aria-keyshortcuts="ArrowLeft ArrowRight"></button>`
-            const heading = !noSort && isSortable(col) ? sortButton : `<span class="${CSS_PREFIX}-label">${label}</span>`
-            content = `<div class="${CSS_PREFIX}-head">${moveButton}${heading}</div>`
-        } else {
-            content = !noSort && isSortable(col) ? sortButton : label
-        }
+        const label = escapeHtml(col.title)
+        const content = sortable || reorderable ? `<span class="${CSS_PREFIX}-label">${label}</span>` : label
 
         return `<th ${attrs.join(' ')}>${content}</th>`
     })

@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { JSDOM } from 'jsdom'
-import { buildTable, enableSorting, enableReordering } from '../dist/node/table-builder.min.mjs'
+import { buildTable, enableSorting, enableReordering, getJs } from '../dist/node/table-builder.min.mjs'
 
 const sortingCase = JSON.parse(readFileSync(new URL('./data/sorting.json', import.meta.url), 'utf8'))
 const reorderCase = JSON.parse(readFileSync(new URL('./data/reorder.json', import.meta.url), 'utf8'))
@@ -70,6 +70,26 @@ function check(name, fn) {
     fn()
     passed++
     console.log(`ok - ${name}`)
+}
+
+/**
+ * Run a named check that waits for something, so must be awaited.
+ * @param {string} name Description
+ * @param {function(): Promise<void>} fn Assertions
+ * @return {Promise<void>} Resolves when the check has passed
+ */
+async function checkAsync(name, fn) {
+    await fn()
+    passed++
+    console.log(`ok - ${name}`)
+}
+
+/**
+ * Wait for the mutation observers, which add the sort buttons to tables added to the page, to run.
+ * @return {Promise<void>} Resolves after the observers have run
+ */
+function settle() {
+    return new Promise((resolve) => setTimeout(resolve, 0))
 }
 
 check('starts sorted by the default column', () => {
@@ -164,13 +184,62 @@ check('clicks outside sort buttons are ignored and the listener can be removed',
     assert.deepEqual(columnTexts(document, 0), before, 'no sorting after removing the listener')
 })
 
-check('tables added later are sorted too (delegated listener)', () => {
+await checkAsync('tables added later are sorted too (delegated listener and mutation observer)', async () => {
     const { document } = setup()
     const extra = document.createElement('div')
     extra.innerHTML = buildTable([{ n: 'b' }, { n: 'a' }], { n: 'N' })
+    assert.equal(extra.querySelector('button'), null, 'no button until the table is in the page')
     document.querySelector('main').append(extra)
+    await settle()
     extra.querySelector('button').click()
     assert.deepEqual(Array.from(extra.querySelectorAll('tbody td')).map((td) => td.textContent), ['a', 'b'])
+})
+
+check('sort buttons are not in the HTML: they are added when the sorting code runs', () => {
+    const html = buildTable(sortingCase.data, sortingCase.columns, { ...sortingCase.options, locale: 'en-GB' })
+    const dom = new JSDOM(`<!doctype html><html><body><main>${html}</main></body></html>`)
+    const { document } = dom.window
+    assert.equal(document.querySelectorAll('button').length, 0, 'plain headings before the code runs')
+    assert.equal(document.querySelectorAll('th[data-tb-sortable]').length, 4)
+
+    const stop = enableSorting(document.querySelector('main'), { locale: 'en-GB' })
+    assert.equal(document.querySelectorAll('button.tb-sort').length, 4)
+    assert.equal(document.querySelectorAll('th[data-tb-sortable] .tb-label').length, 0, 'every plain label is replaced')
+    const name = document.querySelector('thead th')
+    assert.equal(
+        name.innerHTML,
+        '<button type="button" class="tb-sort"><span class="tb-sort-label">Name</span><span class="tb-sort-icon" aria-hidden="true"></span></button>',
+    )
+    const notes = Array.from(document.querySelectorAll('thead th')).find((el) => el.textContent.trim() === 'Notes')
+    assert.equal(notes.querySelector('button'), null, 'nosort heading stays plain')
+
+    // Running it again does not add second buttons
+    enableSorting(document.querySelector('main'), { locale: 'en-GB' })
+    assert.equal(document.querySelectorAll('button.tb-sort').length, 4)
+    assert.equal(document.querySelectorAll('button.tb-sort button').length, 0)
+    stop()
+})
+
+await checkAsync('sort and move buttons are both added to reorderable headings, and not after the code is removed', async () => {
+    const dom = new JSDOM('<!doctype html><html><body><main></main></body></html>')
+    const { document } = dom.window
+    const stop = enableSorting(document.querySelector('main'))
+    const stopMoving = enableReordering(document.querySelector('main'))
+    const first = document.createElement('div')
+    first.innerHTML = buildTable([{ a: 1, b: 2 }], { a: 'A', b: 'B' }, { reorderColumns: true })
+    document.querySelector('main').append(first)
+    await settle()
+    assert.equal(first.querySelectorAll('.tb-head button.tb-sort').length, 2)
+    assert.equal(first.querySelectorAll('.tb-head button.tb-move').length, 2)
+
+    stop()
+    stopMoving()
+    const second = document.createElement('div')
+    second.innerHTML = buildTable([{ a: 1 }], { a: 'A' }, { reorderColumns: true })
+    document.querySelector('main').append(second)
+    await settle()
+    assert.equal(second.querySelectorAll('button').length, 0, 'the observers were disconnected')
+    assert.equal(second.querySelectorAll('[draggable]').length, 0)
 })
 
 check('a status region is created when the markup does not have one', () => {
@@ -270,6 +339,30 @@ function dragTo(document, window, from, onto, half, drop = true) {
     source.dispatchEvent(make('dragend'))
     return { over, drop: dropEvent, data }
 }
+
+check('move buttons are not in the HTML: they are added when the reordering code runs', () => {
+    const html = buildTable(reorderCase.data, reorderCase.columns, { ...reorderCase.options, locale: 'en-GB' })
+    const dom = new JSDOM(`<!doctype html><html><body><main>${html}</main></body></html>`)
+    const { document } = dom.window
+    assert.equal(document.querySelectorAll('button').length, 0, 'plain headings before the code runs')
+    assert.equal(document.querySelectorAll('[draggable]').length, 0)
+    assert.equal(document.querySelectorAll('th[data-tb-reorderable]').length, 5)
+
+    const stop = enableReordering(document.querySelector('main'))
+    assert.equal(document.querySelectorAll('thead th[draggable="true"]').length, 5)
+    assert.equal(document.querySelectorAll('thead .tb-head > button.tb-move').length, 5)
+    const team = Array.from(document.querySelectorAll('thead th')).find((el) => el.textContent.trim() === 'Team')
+    assert.equal(
+        team.innerHTML,
+        '<div class="tb-head"><button type="button" class="tb-move" aria-label="Move column Team. The left and right arrow keys move it." aria-keyshortcuts="ArrowLeft ArrowRight"></button><span class="tb-label">Team</span></div>',
+    )
+
+    // Running it again does not add second buttons
+    enableReordering(document.querySelector('main'))
+    assert.equal(document.querySelectorAll('button.tb-move').length, 5)
+    assert.equal(document.querySelectorAll('.tb-head .tb-head').length, 0)
+    stop()
+})
 
 check('reorder: arrow keys move a column, with every row, and keep focus', () => {
     const { document, window } = setupReorder()
@@ -387,7 +480,7 @@ check('reorder: sorting keeps working after columns are moved', () => {
     assert.deepEqual(columnTexts(document, 1), ['Katherine', 'Grace', 'Alan', 'Ada'])
 })
 
-check('reorder: only matching tables react, and the listeners can be removed', () => {
+await checkAsync('reorder: only matching tables react, and the listeners can be removed', async () => {
     const { document, window, stop } = setupReorder()
 
     // Headings of a table built without reorderColumns are not draggable
@@ -401,6 +494,7 @@ check('reorder: only matching tables react, and the listeners can be removed', (
     const other = document.createElement('div')
     other.innerHTML = buildTable([{ a: 1 }], { a: 'A', b: 'B' }, { reorderColumns: true })
     document.querySelector('main').append(other)
+    await settle()
     const otherTh = other.querySelector('thead th')
     otherTh.getBoundingClientRect = () => ({ left: 0, width: 100 })
     const source = Array.from(document.querySelectorAll('thead th')).find((el) => el.textContent.trim() === 'Name')
@@ -427,18 +521,20 @@ globalThis.document = autoDom.window.document
 const auto = await import('../dist/node/table-builder.min.mjs?auto')
 delete globalThis.document
 
-check('auto: sorting works with no enableSorting call', () => {
+await checkAsync('auto: sorting works with no enableSorting call', async () => {
     const { document } = autoDom.window
     document.querySelector('main').innerHTML = auto.buildTable(sortingCase.data, sortingCase.columns, { ...sortingCase.options, locale: 'en-GB' })
+    await settle()
     press(document, 'Name')
     assert.deepEqual(columnTexts(document, 0), ['item 1', 'Item 2', 'Item 3', 'Item 5', 'Item 7', 'Item 10', 'Item 20'])
 })
 
-check('auto: reordering works with no enableReordering call, for tables added later', () => {
+await checkAsync('auto: reordering works with no enableReordering call, for tables added later', async () => {
     const { document } = autoDom.window
     const host = document.createElement('div')
     host.innerHTML = auto.buildTable([{ a: 1, b: 2 }], { a: 'A', b: 'B' }, { reorderColumns: true })
     document.body.append(host)
+    await settle()
     const button = host.querySelector('thead th button.tb-move')
     button.dispatchEvent(new autoDom.window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))
     assert.deepEqual(Array.from(host.querySelectorAll('thead th')).map((th) => th.textContent.trim()), ['B', 'A'])
@@ -496,6 +592,36 @@ check('addCss: "last" moves the existing style element to the end rather than ad
 
 check('addCss: rejects an invalid position', () => {
     assert.throws(() => withCssDom(() => browserLib.addCss('middle')), TypeError)
+})
+
+// The text from getJs is what a server puts in a page: run it in a window and check it is self-contained.
+const jsDom = new JSDOM('<!doctype html><html><body><main></main></body></html>', { runScripts: 'outside-only' })
+jsDom.window.eval(getJs())
+
+await checkAsync('getJs: the script text enables sorting for tables added after it ran', async () => {
+    const { document } = jsDom.window
+    document.querySelector('main').innerHTML = buildTable(sortingCase.data, sortingCase.columns, { ...sortingCase.options, locale: 'en-GB' })
+    await settle()
+    press(document, 'Name')
+    assert.deepEqual(columnTexts(document, 0), ['item 1', 'Item 2', 'Item 3', 'Item 5', 'Item 7', 'Item 10', 'Item 20'])
+})
+
+await checkAsync('getJs: the script text enables column reordering', async () => {
+    const { document, KeyboardEvent } = jsDom.window
+    const host = document.createElement('div')
+    host.innerHTML = buildTable([{ a: 1, b: 2 }], { a: 'A', b: 'B' }, { reorderColumns: true })
+    document.body.append(host)
+    await settle()
+    const button = host.querySelector('thead th button.tb-move')
+    button.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))
+    assert.deepEqual(Array.from(host.querySelectorAll('thead th')).map((th) => th.textContent.trim()), ['B', 'A'])
+})
+
+check('getJs: running the script a second time does not sort twice', () => {
+    const { document } = jsDom.window
+    jsDom.window.eval(getJs())
+    press(document, 'Name') // was ascending, so now descending
+    assert.equal(document.querySelector('thead th').getAttribute('aria-sort'), 'descending')
 })
 
 console.log(`\n${passed} DOM checks passed`)

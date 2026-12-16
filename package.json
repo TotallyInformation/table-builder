@@ -30,6 +30,7 @@
       },
       "default": "./dist/browser/table-builder.min.mjs"
     },
+    "./table-builder-client.min.js": "./dist/browser/table-builder-client.min.js",
     "./table-builder.css": "./dist/table-builder.css",
     "./table-builder.min.css": "./dist/table-builder.min.css"
   },

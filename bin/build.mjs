@@ -25,6 +25,7 @@ const srcDir = join(root, 'src')
 const distDir = join(root, 'dist')
 
 const jsEntry = 'src/table-builder.mjs'
+const clientEntry = 'src/table-client.mjs'
 const cssEntry = 'src/table-builder.css'
 const cssMinOut = 'dist/table-builder.min.css'
 const cssCopyOut = 'dist/table-builder.css'
@@ -36,8 +37,22 @@ const cssTargets = 'since 2019-02'
 const watchDelay = 100
 
 /**
+ * The browser-only "client" script (sorting and column reordering, nothing else). It is a standalone file and
+ * its text is also embedded in the node.js bundles for `getJs` (see `src/table-js.mjs`), so it is built first.
+ * @type {{name: string, entry: string, platform: 'browser', target: string, format: 'iife', outfile: string}}
+ */
+const clientBuild = {
+    name: 'client:iife',
+    entry: clientEntry,
+    platform: 'browser',
+    target: 'es2019',
+    format: 'iife',
+    outfile: 'dist/browser/table-builder-client.min.js',
+}
+
+/**
  * JavaScript bundles to build. Node.js 22.19+ and ES2019 browser targets, each as ESM and CommonJS.
- * @type {Array<{name: string, platform: 'node'|'browser', target: string, format: 'esm'|'cjs'|'iife', outfile: string, globalName?: string}>}
+ * @type {Array<{name: string, entry?: string, platform: 'node'|'browser', target: string, format: 'esm'|'cjs'|'iife', outfile: string, globalName?: string}>}
  */
 const jsBuilds = [
     { name: 'node:esm', platform: 'node', target: 'node22.19', format: 'esm', outfile: 'dist/node/table-builder.min.mjs' },
@@ -112,6 +127,26 @@ function cssTextPlugin(platform) {
 }
 
 /**
+ * Create an esbuild plugin that supplies the minified client script to `src/table-js.mjs` as text.
+ * Node.js bundles embed it (without the source map comment) for `getJs`. Browser bundles get an empty
+ * string as `getJs` is node.js only, which keeps them small.
+ * @param {'node'|'browser'} platform Platform being built
+ * @return {import('esbuild').Plugin} The plugin
+ */
+function jsTextPlugin(platform) {
+    return {
+        name: 'js-text',
+        setup(build) {
+            build.onLoad({ filter: /table-builder-client\.min\.js$/ }, async (loadArgs) => {
+                if (platform !== 'node') return { contents: '', loader: 'text' }
+                const js = await readFile(loadArgs.path, 'utf8')
+                return { contents: js.replace(/^\/\/# sourceMappingURL=.*$/gm, '').trim(), loader: 'text' }
+            })
+        },
+    }
+}
+
+/**
  * Build the esbuild options for one JavaScript bundle.
  * `import.meta.url` is only meaningful in node.js (see `getCssPath`): CommonJS node.js bundles get an
  * equivalent made from `__filename`, other bundles get `undefined` (avoids esbuild's empty `import.meta` warning).
@@ -122,7 +157,7 @@ function jsOptions(b) {
     const nodeCjs = b.platform === 'node' && b.format === 'cjs'
     const nodeEsm = b.platform === 'node' && b.format === 'esm'
     return {
-        entryPoints: [jsEntry],
+        entryPoints: [b.entry ?? jsEntry],
         bundle: true,
         platform: b.platform,
         target: b.target,
@@ -135,10 +170,10 @@ function jsOptions(b) {
         logLevel: 'warning',
         define: nodeEsm ? {} : { 'import.meta.url': nodeCjs ? '__tbImportMetaUrl' : 'undefined' },
         banner: nodeCjs ? { js: 'var __tbImportMetaUrl=require("node:url").pathToFileURL(__filename).href;' } : {},
-        plugins: [cssTextPlugin(b.platform), reportPlugin(b.name)],
+        plugins: [cssTextPlugin(b.platform), jsTextPlugin(b.platform), reportPlugin(b.name)],
         loader: {
             '.css': 'text', // Allows CSS files to be imported
-        }
+        },
     }
 }
 
@@ -192,10 +227,17 @@ async function buildCss() {
 }
 
 /**
- * Build all JavaScript bundles once, in parallel.
+ * Build all JavaScript bundles once. The client script is built first as the node.js bundles embed it,
+ * then the rest are built in parallel.
  * @return {Promise<boolean>} True if every bundle succeeded
  */
 async function buildJs() {
+    try {
+        await esbuild.build(jsOptions(clientBuild))
+    } catch (e) {
+        // esbuild has already printed the details of any errors
+        return false
+    }
     const results = await Promise.allSettled(jsBuilds.map((b) => esbuild.build(jsOptions(b))))
     // esbuild has already printed the details of any errors
     return results.every((r) => r.status === 'fulfilled')
@@ -260,7 +302,14 @@ async function buildAndWatch() {
     }
 
     if (doJs) {
-        for (const b of jsBuilds) {
+        // The node.js bundles embed the client script: make sure it exists before they are built, then
+        // watch it so that they are rebuilt whenever it changes.
+        try {
+            await esbuild.build(jsOptions(clientBuild))
+        } catch (e) {
+            // Reported by esbuild, carry on so that the watcher can pick up a fix
+        }
+        for (const b of [clientBuild, ...jsBuilds]) {
             const ctx = await esbuild.context(jsOptions(b))
             contexts.push(ctx)
             // watch() runs the initial build; errors are reported by the plugin and must not stop the watcher

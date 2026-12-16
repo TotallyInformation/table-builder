@@ -1,18 +1,25 @@
 /**
  * Browser-side column sorting for tables made by `buildTable`.
  *
+ * `buildTable` does not put sort buttons in the HTML: sortable headings are plain text marked with
+ * `data-tb-sortable`. The buttons are added here, so a table shown without this code has no
+ * controls that do nothing.
+ *
  * This part of the module needs a DOM. It does nothing at import time (the
  * entry point enables it on the document when there is one), so importing the
  * module in node.js is safe.
  */
 import { createCollator, compareSortKeys } from './sort.mjs'
-import { announce, claim, listenerTarget } from './table-dom.mjs'
+import { announce, claim, listenerTarget, watchAdded } from './table-dom.mjs'
 
 /** Function that removes the sort listener, for each element or document that has one */
 const active = new WeakMap()
 
 /** Click events that have already been handled (see `claim`) */
 const handled = new WeakSet()
+
+/** Selector for the label of a sortable heading that does not have its sort button yet */
+const PENDING_LABEL = 'th[data-tb-sortable] .tb-label'
 
 /** Next sort state when a sort button is pressed: none -> asc -> desc -> none */
 const NEXT = { none: 'asc', asc: 'desc', desc: 'none' }
@@ -22,6 +29,42 @@ const ARIA_VALUE = { asc: 'ascending', desc: 'descending' }
 
 /** `aria-sort` attribute value to sort state */
 const FROM_ARIA = { ascending: 'asc', descending: 'desc' }
+
+/**
+ * Replace the plain label of a sortable heading with its sort button:
+ * `<button type="button" class="tb-sort"><span class="tb-sort-label">label</span><span class="tb-sort-icon" aria-hidden="true"></span></button>`.
+ * The label's content is moved, not copied. Does nothing if the heading has already been done.
+ * @param {Element} label The `span.tb-label` inside a `th[data-tb-sortable]`
+ */
+function addSortButton(label) {
+    if (!label.parentNode) return
+    const doc = label.ownerDocument
+
+    const button = doc.createElement('button')
+    button.type = 'button'
+    button.className = 'tb-sort'
+
+    const text = doc.createElement('span')
+    text.className = 'tb-sort-label'
+    text.append(...label.childNodes)
+
+    const icon = doc.createElement('span')
+    icon.className = 'tb-sort-icon'
+    icon.setAttribute('aria-hidden', 'true')
+
+    button.append(text, icon)
+    label.replaceWith(button)
+}
+
+/**
+ * Add the sort buttons to the sortable headings in a node that has been added to the page.
+ * @param {Node} node Added node
+ */
+function addSortButtonsIn(node) {
+    if (node.nodeType !== 1) return
+    if (node.matches(PENDING_LABEL)) addSortButton(node)
+    node.querySelectorAll(PENDING_LABEL).forEach(addSortButton)
+}
 
 /**
  * Get the sort key of a table cell: the numeric `data-tb-sort` value if present,
@@ -88,8 +131,9 @@ function sortByButton(button, collator) {
 }
 
 /**
- * Make the sort buttons of every table built by `buildTable` inside `root` work.
- * Uses a single delegated click listener, so tables added to `root` later also work.
+ * Add sort buttons to every table built by `buildTable` inside `root` and make them work.
+ * Uses a single delegated click listener, and a mutation observer that adds the buttons to tables
+ * added to `root` later (the buttons for those appear in the next microtask, before the browser paints).
  * Importing the library in a browser already does this for the whole document, so calling
  * this is only needed to set a different locale for part of the page (or for the document).
  * Calling it again for the same `root` replaces the earlier listener. Browser only: needs a DOM.
@@ -112,8 +156,12 @@ export function enableSorting(root, options = {}) {
 
     target.addEventListener('click', onClick)
 
+    target.querySelectorAll(PENDING_LABEL).forEach(addSortButton)
+    const unwatch = watchAdded(target, addSortButtonsIn)
+
     const stop = () => {
         target.removeEventListener('click', onClick)
+        unwatch()
         if (active.get(target) === stop) active.delete(target)
     }
     active.set(target, stop)

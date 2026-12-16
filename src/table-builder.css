@@ -19,15 +19,15 @@
     --tb-max-height: 80vh;
 
     color-scheme: light;
-    --tbl-base-hue: var(--base-hue, 201);
-    --tb-fg: hsl(var(--tbl-base-hue), 0%, 10%);
-    --tb-bg: hsl(var(--tbl-base-hue), 0%, 100%);
-    --tb-head-fg: hsl(var(--tbl-base-hue), 0%, 100%);
-    --tb-head-bg: hsl(var(--tbl-base-hue), 51%, 25%);
-    --tb-stripe-bg: hsl(var(--tbl-base-hue), 33%, 96%);
-    --tb-hover-bg: hsl(var(--tbl-base-hue), 47%, 93%);
-    --tb-border: hsl(var(--tbl-base-hue), 10%, 58%);
-    --tb-focus: hsl(var(--tbl-base-hue), 100%, 52%);
+        --tbl-base-hue: var(--base-hue, 201);
+        --tb-fg: hsl(var(--tbl-base-hue), 0%, 10%);
+        --tb-bg: hsl(var(--tbl-base-hue), 0%, 100%);
+        --tb-head-fg: hsl(var(--tbl-base-hue), 0%, 100%);
+        --tb-head-bg: hsl(var(--tbl-base-hue), 51%, 25%);
+        --tb-stripe-bg: hsl(var(--tbl-base-hue), 33%, 96%);
+        --tb-hover-bg: hsl(var(--tbl-base-hue), 47%, 93%);
+        --tb-border: hsl(var(--tbl-base-hue), 10%, 58%);
+        --tb-focus: hsl(var(--tbl-base-hue), 100%, 52%);
 }
 
 /* Dark theme following the browser/OS preference */
